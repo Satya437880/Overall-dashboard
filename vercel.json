@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/maplempss-e81359/:path*", "destination": "https://email-marketings.vercel.app/maplempss-e81359/:path*" },
+    { "source": "/v1/:path*", "destination": "https://email-marketings.vercel.app/v1/:path*" },
+    { "source": "/assets/:path*", "destination": "https://email-marketings.vercel.app/assets/:path*" },
+    { "source": "/login", "destination": "https://email-marketings.vercel.app/login" },
+    { "source": "/favicon.png", "destination": "https://email-marketings.vercel.app/favicon.png" },
+    { "source": "/logo.png", "destination": "https://email-marketings.vercel.app/logo.png" },
+    { "source": "/logo-mark.png", "destination": "https://email-marketings.vercel.app/logo-mark.png" }
+  ]
+}

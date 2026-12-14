@@ -1,4 +1,7 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { getEventTypes, getMeetings } from './api/_calendly.js';
+import { getLinkedinLeads } from './api/_linkedin.js';
+import { getOutlookEvents } from './api/_outlook.js';
 import react from '@vitejs/plugin-react';
 import http from 'node:http';
 import httpProxy from 'http-proxy';
@@ -43,14 +46,76 @@ function linkedinProxy() {
         });
       });
       proxy.on('error', (_e, _req, res) => { res.writeHead(502); res.end('LinkedIn dashboard unreachable'); });
-      const srv = http.createServer((req, res) => proxy.web(req, res)).listen(LINKEDIN_PORT, '127.0.0.1');
+      // Vite restarts this hook when the config changes: close the previous listener first, and never crash on a busy port.
+      globalThis.__linkedinProxy?.close();
+      const srv = http.createServer((req, res) => proxy.web(req, res));
+      srv.on('error', (e) => console.warn(`LinkedIn proxy not started: ${e.code} on port ${LINKEDIN_PORT}`));
+      srv.listen(LINKEDIN_PORT, '127.0.0.1');
+      globalThis.__linkedinProxy = srv;
       server.httpServer?.on('close', () => srv.close());
     },
   };
 }
 
+// Local version of /api/calendly (on Vercel it is api/calendly.js). The token comes from .env.local.
+function linkedinLeadsApi() {
+  return {
+    name: 'linkedin-leads-api',
+    configureServer(server) {
+      // The browser sends the LinkedIn login cookie to every port on 127.0.0.1, so it reaches this endpoint too.
+      server.middlewares.use('/api/linkedin-leads', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        try { res.end(JSON.stringify(await getLinkedinLeads(req.headers.cookie || ''))); }
+        catch (e) { console.warn('linkedin-leads:', e.message); res.statusCode = 502; res.end('{"error":"LinkedIn data could not be read"}'); }
+      });
+    },
+  };
+}
+
+function outlookApi() {
+  return {
+    name: 'outlook-api',
+    configureServer(server) {
+      const env = loadEnv('development', process.cwd(), '');
+      server.middlewares.use('/api/outlook', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        const feeds = [
+          ['Outlook', req.headers['x-ics-url'] || env.OUTLOOK_ICS_URL],
+          ['Google', req.headers['x-google-ics-url'] || env.GOOGLE_ICS_URL],
+        ].filter(([, u]) => u);
+        if (!feeds.length) { res.statusCode = 503; return res.end('{"error":"not_configured"}'); }
+        const when = new URL(req.url, 'http://x').searchParams.get('when') === 'past' ? 'past' : 'upcoming';
+        try {
+          const lists = await Promise.all(feeds.map(([label, u]) => getOutlookEvents(u, when, label)));
+          res.end(JSON.stringify({ meetings: lists.flat() }));
+        } catch (e) { console.warn('calendar:', e.message); res.statusCode = 502; res.end('{"error":"A calendar could not be read"}'); }
+      });
+    },
+  };
+}
+
+function calendlyApi() {
+  return {
+    name: 'calendly-api',
+    configureServer(server) {
+      const token = loadEnv('development', process.cwd(), '').CALENDLY_TOKEN;
+      server.middlewares.use('/api/calendly', async (req, res) => {
+        const w = new URL(req.url, 'http://x').searchParams.get('when');
+        const when = w === 'past' ? 'past' : 'upcoming';
+        res.setHeader('Content-Type', 'application/json');
+        if (!token) { res.statusCode = 503; return res.end('{"error":"not_configured"}'); }
+        try {
+          if (w === 'types') return res.end(JSON.stringify({ types: await getEventTypes(token) }));
+          res.end(JSON.stringify({ meetings: await getMeetings(token, when) }));
+        }
+        catch (e) { res.statusCode = 502; res.end(JSON.stringify({ error: String(e.message || e) })); }
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), linkedinProxy()],
+  plugins: [react(), linkedinProxy(), calendlyApi(), linkedinLeadsApi(), outlookApi()],
   build: { assetsDir: 'dash-assets' },
   server: {
     proxy: {

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { SHEETS } from '../lib/site.js';
+import { useSettings } from '../lib/settings.js';
 
 export default function Sheets() {
+  const SHEETS = useSettings().sheets;
   const [i, setI] = useState(0);
-  const cur = SHEETS[i];
+  const cur = SHEETS[Math.min(i, SHEETS.length - 1)];
   return (
     <section className="panel embed">
       <div className="credbar">

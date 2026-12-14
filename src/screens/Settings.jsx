@@ -1,0 +1,172 @@
+import { useEffect, useState } from 'react';
+import { EMAIL_ORIGINAL_URL, LINKEDIN_URL } from '../lib/site.js';
+import { useSettings, writeSettings, resetSettings, defaultSettings, getIcsUrl, setIcsUrl, getGoogleIcsUrl, setGoogleIcsUrl, calendarHeaders } from '../lib/settings.js';
+
+const LINKS = [
+  ['website', 'Website tab'],
+  ['crm', 'CRM tab'],
+  ['prospect', 'Prospect tab'],
+];
+
+// Can the browser reach this address at all? (No-cors: it cannot read the page, but a network failure is detected.)
+async function reach(url) {
+  if (!url) return ['off', 'No link added'];
+  try {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 8000);
+    await fetch(url, { mode: 'no-cors', signal: c.signal });
+    clearTimeout(t);
+    return ['ok', 'Reachable'];
+  } catch { return ['bad', 'Unreachable']; }
+}
+
+async function calendarStatus(headers) {
+  try {
+    const r = await fetch('/api/outlook?when=upcoming', { headers });
+    if (r.ok) return ['ok', 'Connected'];
+    return r.status === 503 ? ['off', 'Not connected'] : ['bad', 'Link not working'];
+  } catch { return ['bad', 'Unreachable']; }
+}
+
+function useStatus(links, sheets) {
+  const [st, setSt] = useState({});
+  useEffect(() => {
+    const set = (k, v) => setSt((s) => ({ ...s, [k]: v }));
+    fetch('/api/calendly?when=types').then((r) => set('calendly', r.ok ? ['ok', 'Connected'] : r.status === 503 ? ['off', 'Token not set'] : ['bad', 'Token rejected'])).catch(() => set('calendly', ['bad', 'Unreachable']));
+    fetch('/api/linkedin-leads').then((r) => r.json()).then((d) => set('linkedin', d.loggedIn ? ['ok', 'Logged in'] : ['off', 'Not logged in'])).catch(() => set('linkedin', ['bad', 'Unreachable']));
+    fetch('/v1/me').then((r) => set('email', r.ok ? ['ok', 'Logged in'] : ['off', 'Not logged in'])).catch(() => set('email', ['bad', 'Unreachable']));
+    calendarStatus(getIcsUrl() ? { 'x-ics-url': getIcsUrl() } : {}).then((v) => set('outlook', getIcsUrl() ? v : ['off', 'Not connected']));
+    calendarStatus(getGoogleIcsUrl() ? { 'x-google-ics-url': getGoogleIcsUrl() } : {}).then((v) => set('google', getGoogleIcsUrl() ? v : ['off', 'Not connected']));
+    reach(links.crm).then((v) => set('crm', v));
+    reach(links.website).then((v) => set('website', v));
+    reach(links.prospect).then((v) => set('prospect', v));
+    const filled = sheets.filter((x) => x.url).length;
+    set('sheets', filled === 0 ? ['off', 'No links added'] : filled === sheets.length ? ['ok', `${filled} of ${sheets.length} linked`] : ['off', `${filled} of ${sheets.length} linked`]);
+  }, []); // checked when the tab opens
+  return st;
+}
+
+function Status({ s }) {
+  const [tone, text] = s || ['off', 'Checking…'];
+  const color = { ok: 'green', off: 'amber', bad: 'red' }[tone];
+  return <span className="status"><span className={'dot ' + color} />{text}</span>;
+}
+
+export default function Settings() {
+  const settings = useSettings();
+  const status = useStatus(settings.links, settings.sheets);
+  const [links, setLinks] = useState(settings.links);
+  const [sheets, setSheets] = useState(settings.sheets);
+  const [custom, setCustom] = useState(settings.custom);
+  const [saved, setSaved] = useState('');
+  const [ics, setIcs] = useState(getIcsUrl());
+  const [gics, setGics] = useState(getGoogleIcsUrl());
+  const connectIcs = () => { setIcsUrl(ics); setGoogleIcsUrl(gics); location.reload(); };
+
+  const flash = (m) => { setSaved(m); setTimeout(() => setSaved(''), 2500); };
+  const save = () => { writeSettings({ links, sheets, custom }); flash('Saved'); };
+  const reset = () => { resetSettings(); setLinks(defaultSettings.links); setSheets(defaultSettings.sheets.map((s) => ({ ...s }))); setCustom([]); flash('Back to defaults'); };
+  const clearLogins = () => {
+    Object.keys(localStorage).filter((k) => /^cc\.(linkedin|email)\./.test(k)).forEach((k) => localStorage.removeItem(k));
+    flash('Saved login details cleared. Reload the page.');
+  };
+  const setSheet = (i, patch) => setSheets((a) => a.map((s, n) => (n === i ? { ...s, ...patch } : s)));
+
+  return (
+    <div className="settings">
+      <section className="panel">
+        <h2>Connections</h2>
+        <ul className="rows">
+          <li><span className="grow">Calendly (Meetings)</span><Status s={status.calendly} /></li>
+          <li><span className="grow">LinkedIn dashboard (leads)</span><Status s={status.linkedin} /></li>
+          <li><span className="grow">Email tool</span><Status s={status.email} /></li>
+          <li><span className="grow">Outlook / Teams calendar</span><Status s={status.outlook} /></li>
+          <li><span className="grow">Google Calendar and Zoom</span><Status s={status.google} /></li>
+          <li><span className="grow">CRM</span><Status s={status.crm} /></li>
+          <li><span className="grow">Website</span><Status s={status.website} /></li>
+          <li><span className="grow">Prospect</span><Status s={status.prospect} /></li>
+          <li><span className="grow">Sheets</span><Status s={status.sheets} /></li>
+        </ul>
+      </section>
+
+      <section className="panel">
+        <h2>Tool links</h2>
+        {LINKS.map(([k, label]) => (
+          <label key={k} className="field">{label}
+            <input value={links[k]} onChange={(e) => setLinks({ ...links, [k]: e.target.value })} />
+          </label>
+        ))}
+        <div className="field">
+          <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            <span>Outlook / Teams calendar (ICS link from Outlook &gt; Settings &gt; Calendar &gt; Shared calendars &gt; Publish a calendar)</span>
+          </span>
+          <div className="sheet-row" style={{ gridTemplateColumns: '1fr auto auto' }}>
+            <input type="password" autoComplete="off" value={ics} placeholder="https://outlook.office365.com/owa/calendar/.../reachcalendar.ics" onChange={(e) => setIcs(e.target.value)} aria-label="Outlook calendar link" />
+            <button className="chip" onClick={connectIcs}>Connect</button>
+            <button className="chip" onClick={() => { setIcsUrl(''); location.reload(); }}>Disconnect</button>
+          </div>
+        </div>
+        <div className="field">
+          <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            <span>Google Calendar and Zoom (Google Calendar &gt; Settings &gt; your calendar &gt; Integrate calendar &gt; Secret address in iCal format). Zoom meetings appear here when they are scheduled in this calendar.</span>
+          </span>
+          <div className="sheet-row" style={{ gridTemplateColumns: '1fr auto auto' }}>
+            <input type="password" autoComplete="off" value={gics} placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" onChange={(e) => setGics(e.target.value)} aria-label="Google calendar link" />
+            <button className="chip" onClick={connectIcs}>Connect</button>
+            <button className="chip" onClick={() => { setGoogleIcsUrl(''); location.reload(); }}>Disconnect</button>
+          </div>
+        </div>
+        <div className="field">Email tool
+          <div className="sheet-row" style={{ gridTemplateColumns: '1fr auto' }}>
+            <input value={EMAIL_ORIGINAL_URL} readOnly />
+            <a className="chip" href={EMAIL_ORIGINAL_URL} target="_blank" rel="noreferrer">Open ↗</a>
+          </div>
+        </div>
+        <div className="field">LinkedIn dashboard
+          <div className="sheet-row" style={{ gridTemplateColumns: '1fr auto' }}>
+            <input value={LINKEDIN_URL} readOnly />
+            <a className="chip" href={LINKEDIN_URL} target="_blank" rel="noreferrer">Open ↗</a>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Added links</h2>
+        <p className="muted small">Add any other tool. Each link becomes its own tab in the top bar, opened inside the dashboard. Click Save settings to apply.</p>
+        {custom.map((c, i) => (
+          <div key={i} className="sheet-row">
+            <input className="nm" value={c.name} placeholder="Tab name" onChange={(e) => setCustom((a) => a.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} aria-label="Link name" />
+            <input value={c.url} placeholder="https://..." onChange={(e) => setCustom((a) => a.map((x, n) => (n === i ? { ...x, url: e.target.value } : x)))} aria-label="Link address" />
+            <button className="chip" onClick={() => setCustom((a) => a.filter((_, n) => n !== i))} title="Remove">✕</button>
+          </div>
+        ))}
+        <div><button className="chip" onClick={() => setCustom((a) => [...a, { name: '', url: '' }])}>+ Add link</button></div>
+      </section>
+
+      <section className="panel">
+        <h2>Sheets</h2>
+        <p className="muted small">Name and link for each button on the Sheets tab. Leave a link empty to show "No link added yet".</p>
+        {sheets.map((s, i) => (
+          <div key={i} className="sheet-row">
+            <input className="nm" value={s.name} onChange={(e) => setSheet(i, { name: e.target.value })} aria-label="Sheet name" />
+            <input value={s.url} placeholder="Paste the Google Sheet link" onChange={(e) => setSheet(i, { url: e.target.value })} aria-label="Sheet link" />
+            <button className="chip" onClick={() => setSheets((a) => a.filter((_, n) => n !== i))} title="Remove">✕</button>
+          </div>
+        ))}
+        <div><button className="chip" onClick={() => setSheets((a) => [...a, { name: `Sheet ${a.length + 1}`, url: '' }])}>+ Add sheet</button></div>
+      </section>
+
+      <section className="panel">
+        <h2>Saved login details</h2>
+        <p className="muted small">The user name and password lines above the LinkedIn and Email tabs are stored in this browser only.</p>
+        <div><button className="chip" onClick={clearLogins}>Clear saved login details</button></div>
+      </section>
+
+      <div className="savebar">
+        <button className="primary" onClick={save}>Save settings</button>
+        <button className="chip" onClick={reset}>Reset to defaults</button>
+        {saved && <span className="muted small">{saved}</span>}
+      </div>
+    </div>
+  );
+}

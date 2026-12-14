@@ -19,3 +19,5 @@ export const SHEETS = [
   { name: 'Data 3', url: '' },
   { name: 'Data 4', url: '' },
 ];
+export const CALENDLY_URL = 'https://calendly.com/app/calendar/user/me?period=upcoming&meetings_preset=upcoming';
+export const EMAIL_ORIGINAL_URL = 'https://email-marketings.vercel.app/maplempss-e81359/sequences';

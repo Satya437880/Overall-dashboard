@@ -13,7 +13,7 @@ export default function Login() {
   return (
     <form className="login panel" onSubmit={submit}>
       <img className="login-logo" src="/maple-mark.png" alt="" />
-      <h1>Maple MPSS Command Centre</h1>
+      <h1>Maple MPSS Dashboard</h1>
       <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
       <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       {err && <p className="red">{err}</p>}

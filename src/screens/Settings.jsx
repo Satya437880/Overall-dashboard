@@ -5,7 +5,6 @@ import { useSettings, writeSettings, resetSettings, defaultSettings, getIcsUrl, 
 const LINKS = [
   ['website', 'Website tab'],
   ['crm', 'CRM tab'],
-  ['prospect', 'Prospect tab'],
 ];
 
 // Can the browser reach this address at all? (No-cors: it cannot read the page, but a network failure is detected.)
@@ -39,7 +38,6 @@ function useStatus(links, sheets) {
     calendarStatus(getGoogleIcsUrl() ? { 'x-google-ics-url': getGoogleIcsUrl() } : {}).then((v) => set('google', getGoogleIcsUrl() ? v : ['off', 'Not connected']));
     reach(links.crm).then((v) => set('crm', v));
     reach(links.website).then((v) => set('website', v));
-    reach(links.prospect).then((v) => set('prospect', v));
     const filled = sheets.filter((x) => x.url).length;
     set('sheets', filled === 0 ? ['off', 'No links added'] : filled === sheets.length ? ['ok', `${filled} of ${sheets.length} linked`] : ['off', `${filled} of ${sheets.length} linked`]);
   }, []); // checked when the tab opens
@@ -84,7 +82,6 @@ export default function Settings() {
           <li><span className="grow">Google Calendar and Zoom</span><Status s={status.google} /></li>
           <li><span className="grow">CRM</span><Status s={status.crm} /></li>
           <li><span className="grow">Website</span><Status s={status.website} /></li>
-          <li><span className="grow">Prospect</span><Status s={status.prospect} /></li>
           <li><span className="grow">Sheets</span><Status s={status.sheets} /></li>
         </ul>
       </section>

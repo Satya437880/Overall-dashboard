@@ -6,7 +6,6 @@ export const PAGES = [
 export const LINKEDIN_URL = 'https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/login';
 export const EMAIL_URL = '/maplempss-e81359/sequences';
 export const CRM_URL = 'https://crm.maplempss.com/?iss=https%3A%2F%2Faccounts.google.com';
-export const PROSPECT_URL = 'https://prospectiq.purplepond-0ee93f5f.centralindia.azurecontainerapps.io/#/company-extractor';
 // In dev the LinkedIn dashboard is served through a local proxy (see vite.config.js) so its login sticks.
 export const LINKEDIN_FRAME_URL = import.meta.env.DEV ? 'http://127.0.0.1:5174/login' : '/login';
 

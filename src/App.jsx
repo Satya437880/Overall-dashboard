@@ -7,12 +7,12 @@ import Sheets from './screens/Sheets.jsx';
 import Meetings from './screens/Meetings.jsx';
 import Settings from './screens/Settings.jsx';
 import { useSettings } from './lib/settings.js';
-import { SITE, LINKEDIN_FRAME_URL, EMAIL_URL, CRM_URL, PROSPECT_URL } from './lib/site.js';
+import { SITE, LINKEDIN_FRAME_URL, EMAIL_URL, CRM_URL } from './lib/site.js';
 import Placeholder from './screens/Placeholder.jsx';
 
 const TABS = [
   ['overview', 'Overview'], ['email', 'Email'], ['linkedin', 'LinkedIn'],
-  ['website', 'Website'], ['pipeline', 'Meetings'], ['people', 'CRM'], ['prospect', 'Prospect'], ['sheets', 'Sheets'], ['settings', 'Settings'],
+  ['website', 'Website'], ['pipeline', 'Meetings'], ['people', 'CRM'], ['sheets', 'Sheets'], ['settings', 'Settings'],
 ];
 const RANGES = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['quarter', 'Quarter']];
 
@@ -62,13 +62,12 @@ export default function App() {
         {keep('email', <Embed title="Email sequences" url={EMAIL_URL} creds="email" />)}
         {keep('linkedin', <Embed title="LinkedIn dashboard" url={LINKEDIN_FRAME_URL} creds="linkedin" />)}
         {keep('people', <Embed title="CRM" url={settings.links.crm} />)}
-        {keep('prospect', <Embed title="Prospect" url={settings.links.prospect} />)}
         {tab === 'sheets' && <Sheets />}
         {tab === 'settings' && <Settings />}
         {tab === 'pipeline' && <Meetings />}
         {keep('website', <Embed title="Maple MPSS website" url={settings.links.website} />)}
         {custom.map((c, i) => keep(`custom-${i}`, <Embed title={c.name} url={c.url} />))}
-        {!['overview', 'email', 'linkedin', 'website', 'people', 'prospect', 'sheets', 'pipeline', 'settings'].includes(tab) && !tab.startsWith('custom-') && (
+        {!['overview', 'email', 'linkedin', 'website', 'people', 'sheets', 'pipeline', 'settings'].includes(tab) && !tab.startsWith('custom-') && (
           <Placeholder title={TABS.find(([id]) => id === tab)[1]} />
         )}
       </main>

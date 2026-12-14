@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { SITE, CRM_URL, PROSPECT_URL, SHEETS } from './site.js';
+import { SITE, CRM_URL, SHEETS } from './site.js';
 
 // Links and sheets can be changed on the Settings tab. Changes are saved in this browser and win over the defaults.
 const KEY = 'cc.settings.v1';
 const DEFAULTS = {
-  links: { website: SITE, crm: CRM_URL, prospect: PROSPECT_URL },
+  links: { website: SITE, crm: CRM_URL },
   sheets: SHEETS.map((s) => ({ ...s })),
   custom: [], // extra links added on the Settings tab; each becomes a tab
 };

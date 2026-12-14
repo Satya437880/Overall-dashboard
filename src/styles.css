@@ -58,12 +58,14 @@ a{color:var(--orange)}.brand{color:var(--text);text-decoration:none}a.link{text-
 a.chip{text-decoration:none;color:var(--text)}
 nav{justify-content:flex-end}
 /* Embedded tools and sheets get the whole window */
-.page:has(.embed){max-width:none;padding:8px 12px 12px;gap:8px}
+.keep{display:contents}
+.keep.off{display:none}
+.page:has(.keep:not(.off) .embed){max-width:none;padding:8px 12px 12px;gap:8px}
 .embed .frame{height:calc(100vh - 130px);min-height:600px}
 .embed:has(.credbar) .frame{height:calc(100vh - 175px)}
 .embed .frame{height:calc(100vh - 92px)}
 .embed:has(.credbar) .frame{height:calc(100vh - 140px)}
-.page:has(iframe){max-width:none}
+.page:has(.keep:not(.off) iframe),.page:has(> iframe){max-width:none}
 
 /* Lead cards (Meetings > LinkedIn meeting) */
 .stats{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin:12px 0 4px}

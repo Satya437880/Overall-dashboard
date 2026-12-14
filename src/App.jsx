@@ -21,6 +21,12 @@ export default function App() {
   const [ready, setReady] = useState(demoMode);
   const settings = useSettings();
   const [tab, setTab] = useState('overview');
+  // Embedded tools stay loaded once opened, so switching tabs does not reload them or ask for a login again.
+  // /login and the logo files exist in both tools, so the server is told which one is on screen.
+  const pick = (id) => { document.cookie = `ctx=${id === 'linkedin' ? 'linkedin' : 'email'}; path=/; SameSite=Lax`; setTab(id); };
+  const [opened, setOpened] = useState({});
+  useEffect(() => { setOpened((o) => (o[tab] ? o : { ...o, [tab]: true })); }, [tab]);
+  const keep = (id, node) => (opened[id] || tab === id) ? <div key={id} className={'keep' + (tab === id ? '' : ' off')}>{node}</div> : null;
   const [range]  = useState('7d');
   const [line]  = useState('All');
 
@@ -43,7 +49,7 @@ export default function App() {
           <a className="brand" href={SITE} target="_blank" rel="noreferrer" title="Open maplempss.com"><img src="/maple-mark.png" alt="" />Maple MPSS</a>
           <nav>
             {allTabs.map(([id, label]) => (
-              <button key={id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => setTab(id)}>{label}</button>
+              <button key={id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => pick(id)}>{label}</button>
             ))}
           </nav>
           <div className="filters">
@@ -53,15 +59,15 @@ export default function App() {
       </header>
       <main className="page">
         {tab === 'overview' && <Overview />}
-        {tab === 'email' && <Embed title="Email sequences" url={EMAIL_URL} creds="email" />}
-        {tab === 'linkedin' && <Embed title="LinkedIn dashboard" url={LINKEDIN_FRAME_URL} creds="linkedin" />}
-        {tab === 'people' && <Embed title="CRM" url={settings.links.crm} />}
-        {tab === 'prospect' && <Embed title="Prospect" url={settings.links.prospect} />}
+        {keep('email', <Embed title="Email sequences" url={EMAIL_URL} creds="email" />)}
+        {keep('linkedin', <Embed title="LinkedIn dashboard" url={LINKEDIN_FRAME_URL} creds="linkedin" />)}
+        {keep('people', <Embed title="CRM" url={settings.links.crm} />)}
+        {keep('prospect', <Embed title="Prospect" url={settings.links.prospect} />)}
         {tab === 'sheets' && <Sheets />}
         {tab === 'settings' && <Settings />}
         {tab === 'pipeline' && <Meetings />}
-        {tab === 'website' && <Embed title="Maple MPSS website" url={settings.links.website} />}
-        {tab.startsWith('custom-') && custom[Number(tab.slice(7))] && <Embed title={custom[Number(tab.slice(7))].name} url={custom[Number(tab.slice(7))].url} />}
+        {keep('website', <Embed title="Maple MPSS website" url={settings.links.website} />)}
+        {custom.map((c, i) => keep(`custom-${i}`, <Embed title={c.name} url={c.url} />))}
         {!['overview', 'email', 'linkedin', 'website', 'people', 'prospect', 'sheets', 'pipeline', 'settings'].includes(tab) && !tab.startsWith('custom-') && (
           <Placeholder title={TABS.find(([id]) => id === tab)[1]} />
         )}

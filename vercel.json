@@ -1,11 +1,133 @@
 {
   "rewrites": [
-    { "source": "/maplempss-e81359/:path*", "destination": "https://email-marketings.vercel.app/maplempss-e81359/:path*" },
-    { "source": "/v1/:path*", "destination": "https://email-marketings.vercel.app/v1/:path*" },
-    { "source": "/assets/:path*", "destination": "https://email-marketings.vercel.app/assets/:path*" },
-    { "source": "/login", "destination": "https://email-marketings.vercel.app/login" },
-    { "source": "/favicon.png", "destination": "https://email-marketings.vercel.app/favicon.png" },
-    { "source": "/logo.png", "destination": "https://email-marketings.vercel.app/logo.png" },
-    { "source": "/logo-mark.png", "destination": "https://email-marketings.vercel.app/logo-mark.png" }
+    {
+      "source": "/login",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "ctx",
+          "value": "linkedin"
+        }
+      ],
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/login"
+    },
+    {
+      "source": "/logo.png",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "ctx",
+          "value": "linkedin"
+        }
+      ],
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/logo.png"
+    },
+    {
+      "source": "/favicon.png",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "ctx",
+          "value": "linkedin"
+        }
+      ],
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/favicon.png"
+    },
+    {
+      "source": "/_next/:path*",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/_next/:path*"
+    },
+    {
+      "source": "/signup",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/signup"
+    },
+    {
+      "source": "/forgot",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/forgot"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/dashboard"
+    },
+    {
+      "source": "/prospects",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/prospects"
+    },
+    {
+      "source": "/settings",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/settings"
+    },
+    {
+      "source": "/import",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/import"
+    },
+    {
+      "source": "/import-sheet",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/import-sheet"
+    },
+    {
+      "source": "/paste",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/paste"
+    },
+    {
+      "source": "/paste-audit",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/paste-audit"
+    },
+    {
+      "source": "/logo-full.png",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/logo-full.png"
+    },
+    {
+      "source": "/icon.png",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/icon.png"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/robots.txt"
+    },
+    {
+      "source": "/api/logout",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/api/logout"
+    },
+    {
+      "source": "/api/health",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/api/health"
+    },
+    {
+      "source": "/api/ingest",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/api/ingest"
+    },
+    {
+      "source": "/api/cron/:path*",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/api/cron/:path*"
+    },
+    {
+      "source": "/maplempss-e81359/:path*",
+      "destination": "https://email-marketings.vercel.app/maplempss-e81359/:path*"
+    },
+    {
+      "source": "/v1/:path*",
+      "destination": "https://email-marketings.vercel.app/v1/:path*"
+    },
+    {
+      "source": "/assets/:path*",
+      "destination": "https://email-marketings.vercel.app/assets/:path*"
+    },
+    {
+      "source": "/login",
+      "destination": "https://email-marketings.vercel.app/login"
+    },
+    {
+      "source": "/favicon.png",
+      "destination": "https://email-marketings.vercel.app/favicon.png"
+    },
+    {
+      "source": "/logo.png",
+      "destination": "https://email-marketings.vercel.app/logo.png"
+    },
+    {
+      "source": "/logo-mark.png",
+      "destination": "https://email-marketings.vercel.app/logo-mark.png"
+    }
   ]
 }

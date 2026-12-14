@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { supabase } from '../lib/supabase.js';
 
 // Optional one-line login helper: values are kept only in this browser (localStorage), never in the code.
 function useSaved(key, fallback = '') {
   const [v, setV] = useState(() => localStorage.getItem(key) || fallback);
-  return [v, (x) => { setV(x); localStorage.setItem(key, x); }];
+  return [v, (x, temp) => { setV(x); if (!temp) localStorage.setItem(key, x); }];
 }
 
 const DEFAULTS = {
@@ -18,6 +19,20 @@ export default function Embed({ title, url, creds }) {
   const [user, setUser] = useSaved(`cc.${creds}.user`, du);
   const [pass, setPass] = useSaved(`cc.${creds}.pass`, dp);
   const [onLogin, setOnLogin] = useState(true);
+  // On the live site the saved login comes from the server, and only after the dashboard sign-in.
+  useEffect(() => {
+    if (!creds || !supabase || (user && pass)) return;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) return;
+      const r = await fetch(`/api/creds?tool=${creds}`, { headers: { authorization: `Bearer ${token}` } });
+      if (!r.ok) return;
+      const c = await r.json();
+      if (c.user && !user) setUser(c.user, true);
+      if (c.pass && !pass) setPass(c.pass, true);
+    })();
+  }, [creds]); // eslint-disable-line
   const frame = useRef(null);
   const copy = (t) => navigator.clipboard?.writeText(t);
 

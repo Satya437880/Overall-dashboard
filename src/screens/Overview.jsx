@@ -25,16 +25,27 @@ async function loadEmail() {
   return { cur, prev };
 }
 
+// Last result is kept for the session, so coming back to Overview shows at once and refreshes in the background.
+let cache = null;
+let cachedAt = 0;
+
 function useOverview() {
-  const [d, setD] = useState({ loading: true });
+  const [d, setD] = useState(cache || { loading: true });
   useEffect(() => {
+    if (cache && Date.now() - cachedAt < 60000) return;
+    let live = true;
     const settle = (p) => p.then((v) => ({ v })).catch(() => ({ error: true }));
     Promise.all([
       settle(loadEmail()),
       settle(getJson('/api/linkedin-leads')),
       settle(fetchMeetings('upcoming').then((d) => (d.off ? { off: true } : d))),
       settle(fetchMeetings('past').then((d) => (d.off ? { off: true } : d))),
-    ]).then(([email, linkedin, up, past]) => setD({ email, linkedin, up, past }));
+    ]).then(([email, linkedin, up, past]) => {
+      cache = { email, linkedin, up, past };
+      cachedAt = Date.now();
+      if (live) setD(cache);
+    });
+    return () => { live = false; };
   }, []);
   return d;
 }

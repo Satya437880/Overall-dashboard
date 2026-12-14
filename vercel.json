@@ -129,5 +129,8 @@
       "source": "/logo-mark.png",
       "destination": "https://email-marketings.vercel.app/logo-mark.png"
     }
+  ],
+  "regions": [
+    "sin1"
   ]
 }

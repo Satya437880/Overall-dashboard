@@ -53,9 +53,19 @@ async function fetchStatus(cookie, status) {
   return { loggedOut: false, rows: out, counts };
 }
 
+const seen = new Map();
 export async function getLinkedinLeads(cookieHeader) {
   const cookie = sessionCookie(cookieHeader);
   if (!cookie) return { loggedIn: false };
+  const hit = seen.get(cookie);
+  if (hit && Date.now() - hit.at < 60000) return hit.data;
+  const data = await readLeads(cookie);
+  seen.set(cookie, { at: Date.now(), data });
+  if (seen.size > 20) seen.delete(seen.keys().next().value);
+  return data;
+}
+
+async function readLeads(cookie) {
   const [hot, positive] = await Promise.all([fetchStatus(cookie, 'hot'), fetchStatus(cookie, 'warm')]);
   if (hot.loggedOut || positive.loggedOut) return { loggedIn: false };
   return { loggedIn: true, hot: hot.rows, positive: positive.rows, counts: hot.counts };

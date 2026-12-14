@@ -18,7 +18,6 @@ export default function Login() {
       <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       {err && <p className="red">{err}</p>}
       <button className="primary">Sign in</button>
-      <p className="muted">Accounts are created by the admin. There is no public sign-up.</p>
     </form>
   );
 }

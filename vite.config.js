@@ -22,7 +22,7 @@ function linkedinProxy() {
       const local = `http://127.0.0.1:${LINKEDIN_PORT}`;
       const proxy = httpProxy.createProxyServer({ target: LINKEDIN, changeOrigin: true, secure: true, selfHandleResponse: true });
       // Tells the dashboard which page the framed app is on (so it can show login details only on the login page).
-      const REPORT = '<script>setInterval(function(){try{parent.postMessage({ccPath:location.pathname},"*")}catch(e){}},400)</script>';
+      const REPORT = '<script>setInterval(function(){try{parent.postMessage({ccPath:location.pathname},"*")}catch(e){}},400);addEventListener("message",function(e){var c=e.data&&e.data.ccLogin;if(!c)return;var f=document.querySelector("input[type=password]");if(!f||!f.form)return;var t=f.form.querySelector("input[type=email],input[name=email],input[name=username],input[type=text]");function s(el,v){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,v);el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))}if(t)s(t,c.user);s(f,c.pass);setTimeout(function(){f.form.requestSubmit?f.form.requestSubmit():f.form.submit()},150)})</script>';
       proxy.on('proxyReq', (req) => {
         req.setHeader('accept-encoding', 'identity');
         // The app checks Origin/Referer against its own host, so present the real ones.

@@ -5,7 +5,6 @@ const COOKIE = 'mpss_session';
 const PER_PAGE = 25;
 const MAX_PAGES = 8;
 
-import { JSDOM } from 'jsdom';
 
 export function sessionCookie(cookieHeader = '') {
   const m = cookieHeader.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
@@ -13,7 +12,8 @@ export function sessionCookie(cookieHeader = '') {
 }
 
 // The page streams its table in pieces; running its own inline scripts in a DOM puts the rows back together.
-function parseRows(html) {
+async function parseRows(html) {
+  const { JSDOM } = await import('jsdom');
   const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true });
   const doc = dom.window.document;
   const rows = [...doc.querySelectorAll('table:not([hidden]) tbody tr')].map((tr) => {
@@ -45,7 +45,7 @@ async function fetchStatus(cookie, status) {
     const r = await fetch(`${LINKEDIN_BASE}/prospects?status=${status}&page=${page}`, { headers: { cookie }, redirect: 'manual' });
     if (r.status >= 300 && r.status < 400) return { loggedOut: true, rows: [], counts: {} };
     if (!r.ok) throw new Error(`LinkedIn dashboard ${r.status}`);
-    const { rows, counts: c } = parseRows(await r.text());
+    const { rows, counts: c } = await parseRows(await r.text());
     counts = c;
     out.push(...rows);
     if (rows.length < PER_PAGE) break;

@@ -61,7 +61,7 @@ export default function App() {
         {tab === 'overview' && <Overview />}
         {keep('email', <Embed title="Email sequences" url={EMAIL_URL} creds="email" />)}
         {keep('linkedin', <Embed title="LinkedIn dashboard" url={LINKEDIN_FRAME_URL} creds="linkedin" />)}
-        {keep('people', <Embed title="CRM" url={settings.links.crm} popupLogin={settings.links.crm} />)}
+        {keep('people', <Embed title="CRM" url={settings.links.crm} />)}
         {tab === 'sheets' && <Sheets />}
         {tab === 'settings' && <Settings />}
         {tab === 'pipeline' && <Meetings />}

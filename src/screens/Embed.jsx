@@ -21,7 +21,7 @@ if(t)set(t,u);set(f,p);setTimeout(function(){if(form.requestSubmit)form.requestS
 
 const LOGIN_PAGES = /^\/(login|signup|forgot)(\/|$)/;
 
-export default function Embed({ title, url, creds, popupLogin }) {
+export default function Embed({ title, url, creds }) {
   const [du, dp] = DEFAULTS[creds] || [];
   const [user, setUser] = useSaved(`cc.${creds}.user`, du);
   const [pass, setPass] = useSaved(`cc.${creds}.pass`, dp);
@@ -41,12 +41,6 @@ export default function Embed({ title, url, creds, popupLogin }) {
     })();
   }, [creds]); // eslint-disable-line
   const frame = useRef(null);
-  // Google refuses to sign in inside a frame, so the sign-in runs in its own window and the frame reloads afterwards.
-  const signIn = () => {
-    const w = window.open(popupLogin, 'crm-signin', 'width=520,height=700');
-    if (!w) return;
-    const t = setInterval(() => { if (w.closed) { clearInterval(t); if (frame.current) frame.current.src = frame.current.src; } }, 500);
-  };
   const creds_ = useRef({});
   creds_.current = { user, pass };
   const tried = useRef(false);
@@ -92,12 +86,6 @@ export default function Embed({ title, url, creds, popupLogin }) {
           <button className="chip" onClick={() => copy(user)} disabled={!user}>Copy</button>
           <input type="password" autoComplete="off" placeholder="Password" value={pass} onChange={(e) => setPass(e.target.value)} />
           <button className="chip" onClick={() => copy(pass)} disabled={!pass}>Copy</button>
-        </div>
-      )}
-      {popupLogin && (
-        <div className="credbar">
-          <span className="muted small grow">Google does not allow sign-in inside this page. Sign in in a window, then close it.</span>
-          <button className="chip" onClick={signIn}>Sign in to {title}</button>
         </div>
       )}
       <iframe ref={frame} title={title} src={url} className="frame" />

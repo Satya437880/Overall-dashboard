@@ -78,7 +78,6 @@ export default function Settings() {
   const reset = async () => {
     resetSettings(); setLinks(defaultSettings.links); setSheets(defaultSettings.sheets.map((s) => ({ ...s }))); setCustom([]);
     await clearLogins();
-    flash('Back to defaults. Saved logins cleared and the tools logged out');
   };
   const turnLoginsOn = () => { localStorage.removeItem('cc.logins.off'); setLoginsOff(false); flash('Login details switched on. Reload the page.'); };
   const setSheet = (i, patch) => setSheets((a) => a.map((s, n) => (n === i ? { ...s, ...patch } : s)));

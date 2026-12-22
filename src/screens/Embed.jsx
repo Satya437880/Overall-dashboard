@@ -95,14 +95,6 @@ export default function Embed({ title, url, creds }) {
 
   return (
     <section className="panel embed">
-      {creds && onLogin && (
-        <div className="credbar">
-          <input type="text" autoComplete="off" placeholder="User name" value={user} onChange={(e) => setUser(e.target.value)} />
-          <button className="chip" onClick={() => copy(user)} disabled={!user}>Copy</button>
-          <input type="password" autoComplete="off" placeholder="Password" value={pass} onChange={(e) => setPass(e.target.value)} />
-          <button className="chip" onClick={() => copy(pass)} disabled={!pass}>Copy</button>
-        </div>
-      )}
       <iframe ref={frame} title={title} src={url} className="frame" />
     </section>
   );

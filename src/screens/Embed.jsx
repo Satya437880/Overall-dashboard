@@ -19,16 +19,19 @@ var t=form.querySelector('input[type=email],input[name=email],input[name=usernam
 function set(el,v){var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;d.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
 if(t)set(t,u);set(f,p);setTimeout(function(){if(form.requestSubmit)form.requestSubmit();else form.submit();},150);return true;}`;
 
+// Set from Settings: stop filling in the tool logins (built-in defaults and the server copy) until it is switched back on.
+export const loginsOff = () => localStorage.getItem('cc.logins.off') === '1';
+
 const LOGIN_PAGES = /^\/(login|signup|forgot)(\/|$)/;
 
 export default function Embed({ title, url, creds }) {
-  const [du, dp] = DEFAULTS[creds] || [];
+  const [du, dp] = loginsOff() ? [] : DEFAULTS[creds] || [];
   const [user, setUser] = useSaved(`cc.${creds}.user`, du);
   const [pass, setPass] = useSaved(`cc.${creds}.pass`, dp);
   const [onLogin, setOnLogin] = useState(true);
   // On the live site the saved login comes from the server, and only after the dashboard sign-in.
   useEffect(() => {
-    if (!creds || !supabase || (user && pass)) return;
+    if (!creds || !supabase || loginsOff() || (user && pass)) return;
     (async () => {
       const { data } = await supabase.auth.getSession();
       const token = data?.session?.access_token;
@@ -41,6 +44,12 @@ export default function Embed({ title, url, creds }) {
     })();
   }, [creds]); // eslint-disable-line
   const frame = useRef(null);
+  // Clearing the details in Settings empties the fields at once.
+  useEffect(() => {
+    const on = () => { if (loginsOff()) { setUser('', true); setPass('', true); } };
+    window.addEventListener('cc-logins', on);
+    return () => window.removeEventListener('cc-logins', on);
+  }, []); // eslint-disable-line
   const creds_ = useRef({});
   creds_.current = { user, pass };
   const tried = useRef(false);

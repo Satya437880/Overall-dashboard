@@ -57,6 +57,7 @@ export default function Settings() {
   const [sheets, setSheets] = useState(settings.sheets);
   const [custom, setCustom] = useState(settings.custom);
   const [saved, setSaved] = useState('');
+  const [off, setLoginsOff] = useState(() => localStorage.getItem('cc.logins.off') === '1');
   const [ics, setIcs] = useState(getIcsUrl());
   const [gics, setGics] = useState(getGoogleIcsUrl());
   const connectIcs = () => { setIcsUrl(ics); setGoogleIcsUrl(gics); location.reload(); };
@@ -66,8 +67,12 @@ export default function Settings() {
   const reset = () => { resetSettings(); setLinks(defaultSettings.links); setSheets(defaultSettings.sheets.map((s) => ({ ...s }))); setCustom([]); flash('Back to defaults'); };
   const clearLogins = () => {
     Object.keys(localStorage).filter((k) => /^cc\.(linkedin|email)\./.test(k)).forEach((k) => localStorage.removeItem(k));
-    flash('Saved login details cleared. Reload the page.');
+    localStorage.setItem('cc.logins.off', '1');
+    window.dispatchEvent(new Event('cc-logins'));
+    setLoginsOff(true);
+    flash('Login details cleared and switched off');
   };
+  const turnLoginsOn = () => { localStorage.removeItem('cc.logins.off'); setLoginsOff(false); flash('Login details switched on. Reload the page.'); };
   const setSheet = (i, patch) => setSheets((a) => a.map((s, n) => (n === i ? { ...s, ...patch } : s)));
 
   return (
@@ -156,7 +161,10 @@ export default function Settings() {
       <section className="panel">
         <h2>Saved login details</h2>
         <p className="muted small">The user name and password lines above the LinkedIn and Email tabs are stored in this browser only.</p>
-        <div><button className="chip" onClick={clearLogins}>Clear saved login details</button></div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button className="chip" onClick={clearLogins}>Clear saved login details</button>
+          {off && <><span className="muted small">Off: the tools will not be filled in or signed in automatically.</span><button className="chip" onClick={turnLoginsOn}>Switch back on</button></>}
+        </div>
       </section>
 
       <div className="savebar">

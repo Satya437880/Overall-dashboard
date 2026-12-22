@@ -50,6 +50,12 @@ export default function Embed({ title, url, creds }) {
     window.addEventListener('cc-logins', on);
     return () => window.removeEventListener('cc-logins', on);
   }, []); // eslint-disable-line
+  // After a logout from Settings the framed tool is reloaded so it shows its login page.
+  useEffect(() => {
+    const on = () => { if (creds && frame.current) frame.current.src = frame.current.src; };
+    window.addEventListener('cc-logout', on);
+    return () => window.removeEventListener('cc-logout', on);
+  }, [creds]);
   const creds_ = useRef({});
   creds_.current = { user, pass };
   const tried = useRef(false);

@@ -27,7 +27,7 @@ async function calendarStatus(headers) {
   } catch { return ['bad', 'Unreachable']; }
 }
 
-function useStatus(links, sheets) {
+function useStatus(links, sheets, tick) {
   const [st, setSt] = useState({});
   useEffect(() => {
     const set = (k, v) => setSt((s) => ({ ...s, [k]: v }));
@@ -40,7 +40,7 @@ function useStatus(links, sheets) {
     reach(links.website).then((v) => set('website', v));
     const filled = sheets.filter((x) => x.url).length;
     set('sheets', filled === 0 ? ['off', 'No links added'] : filled === sheets.length ? ['ok', `${filled} of ${sheets.length} linked`] : ['off', `${filled} of ${sheets.length} linked`]);
-  }, []); // checked when the tab opens
+  }, [tick]); // checked when the tab opens, and again after a reset
   return st;
 }
 
@@ -52,7 +52,8 @@ function Status({ s }) {
 
 export default function Settings() {
   const settings = useSettings();
-  const status = useStatus(settings.links, settings.sheets);
+  const [tick, setTick] = useState(0);
+  const status = useStatus(settings.links, settings.sheets, tick);
   const [links, setLinks] = useState(settings.links);
   const [sheets, setSheets] = useState(settings.sheets);
   const [custom, setCustom] = useState(settings.custom);
@@ -64,13 +65,20 @@ export default function Settings() {
 
   const flash = (m) => { setSaved(m); setTimeout(() => setSaved(''), 2500); };
   const save = () => { writeSettings({ links, sheets, custom }); flash('Saved'); };
-  const reset = () => { resetSettings(); setLinks(defaultSettings.links); setSheets(defaultSettings.sheets.map((s) => ({ ...s }))); setCustom([]); flash('Back to defaults'); };
-  const clearLogins = () => {
+  const clearLogins = async () => {
     Object.keys(localStorage).filter((k) => /^cc\.(linkedin|email)\./.test(k)).forEach((k) => localStorage.removeItem(k));
     localStorage.setItem('cc.logins.off', '1');
-    window.dispatchEvent(new Event('cc-logins'));
     setLoginsOff(true);
-    flash('Login details cleared and switched off');
+    window.dispatchEvent(new Event('cc-logins'));
+    // Also log the Email and LinkedIn tools out in this browser, so their status reads "Not logged in".
+    await fetch('/api/tool-logout', { method: 'POST' }).catch(() => {});
+    window.dispatchEvent(new Event('cc-logout'));
+    setTick((n) => n + 1);
+  };
+  const reset = async () => {
+    resetSettings(); setLinks(defaultSettings.links); setSheets(defaultSettings.sheets.map((s) => ({ ...s }))); setCustom([]);
+    await clearLogins();
+    flash('Back to defaults. Saved logins cleared and the tools logged out');
   };
   const turnLoginsOn = () => { localStorage.removeItem('cc.logins.off'); setLoginsOff(false); flash('Login details switched on. Reload the page.'); };
   const setSheet = (i, patch) => setSheets((a) => a.map((s, n) => (n === i ? { ...s, ...patch } : s)));

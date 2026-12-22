@@ -72,6 +72,19 @@ function linkedinLeadsApi() {
   };
 }
 
+function toolLogoutApi() {
+  return {
+    name: 'tool-logout-api',
+    configureServer(server) {
+      server.middlewares.use('/api/tool-logout', (req, res) => {
+        if (req.method !== 'POST') { res.statusCode = 405; return res.end(); }
+        res.setHeader('Set-Cookie', ['mpss_session', 'sid'].map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`));
+        res.statusCode = 204; res.end();
+      });
+    },
+  };
+}
+
 function outlookApi() {
   return {
     name: 'outlook-api',
@@ -115,7 +128,7 @@ function calendlyApi() {
 }
 
 export default defineConfig({
-  plugins: [react(), linkedinProxy(), calendlyApi(), linkedinLeadsApi(), outlookApi()],
+  plugins: [react(), linkedinProxy(), calendlyApi(), linkedinLeadsApi(), outlookApi(), toolLogoutApi()],
   build: { assetsDir: 'dash-assets' },
   server: {
     proxy: {

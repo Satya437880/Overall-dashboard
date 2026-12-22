@@ -28,6 +28,7 @@ async function loadEmail() {
 // Last result is kept for the session, so coming back to Overview shows at once and refreshes in the background.
 let cache = null;
 let cachedAt = 0;
+if (typeof window !== 'undefined') window.addEventListener('cc-logout', () => { cache = null; });
 
 function useOverview() {
   const [d, setD] = useState(cache || { loading: true });

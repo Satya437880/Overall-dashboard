@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from './lib/supabase.js';
+import { saveSso } from './lib/sso.js';
 
 const Eye = ({ off }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -79,7 +80,7 @@ export default function Login() {
     setBusy(true); setErr('');
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) { setErr('That email or password is not correct. Check them and try again.'); pass.current?.select(); }
-    else localStorage.setItem('cc.last.email', email.trim());
+    else { localStorage.setItem('cc.last.email', email.trim()); saveSso(email, password); }
     setBusy(false);
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { EMAIL_ORIGINAL_URL, LINKEDIN_URL } from '../lib/site.js';
 import Members from './Members.jsx';
+import { supabase } from '../lib/supabase.js';
 import { LEAD_TIMES, NOTIFY_TYPES, readNotify, writeNotify, allowNotifications, canNotify } from '../lib/notify.js';
 import { useSettings, writeSettings, resetSettings, defaultSettings, getIcsUrl, setIcsUrl, getGoogleIcsUrl, setGoogleIcsUrl, calendarHeaders } from '../lib/settings.js';
 
@@ -60,6 +61,17 @@ export default function Settings() {
   const [sheets, setSheets] = useState(settings.sheets);
   const [custom, setCustom] = useState(settings.custom);
   const [saved, setSaved] = useState('');
+  const [saved2, setSaved2] = useState(null); // is each tool's login saved on the server? (live site only)
+  useEffect(() => {
+    (async () => {
+      if (!supabase) return;
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) return;
+      const r = await fetch('/api/creds?tool=status', { headers: { authorization: `Bearer ${token}` } });
+      if (r.ok) setSaved2(await r.json());
+    })();
+  }, []);
   const [notify, setNotify] = useState(readNotify);
   const [perm, setPerm] = useState(canNotify() ? Notification.permission : 'unsupported');
   const toggleNotify = async (k) => {
@@ -209,7 +221,13 @@ export default function Settings() {
 
       <section className="panel">
         <h2>Saved login details</h2>
-        <p className="muted small">The user name and password lines above the LinkedIn and Email tabs are stored in this browser only.</p>
+        <p className="muted small">The dashboard signs in to the Email and LinkedIn tools for you after you sign in here.</p>
+        {saved2 && (
+          <ul className="rows">
+            <li><span className="grow">LinkedIn login on the server</span><span className="status"><span className={'dot ' + (saved2.linkedin ? 'green' : 'amber')} />{saved2.linkedin ? 'Saved' : 'Not set: add LINKEDIN_USER and LINKEDIN_PASS in Vercel'}</span></li>
+            <li><span className="grow">Email login on the server</span><span className="status"><span className={'dot ' + (saved2.email ? 'green' : 'amber')} />{saved2.email ? 'Saved' : 'Not set: add EMAIL_USER and EMAIL_PASS in Vercel'}</span></li>
+          </ul>
+        )}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button className="chip" onClick={clearLogins}>Clear saved login details</button>
           {off && <><span className="muted small">Off: the tools will not be filled in or signed in automatically.</span><button className="chip" onClick={turnLoginsOn}>Switch back on</button></>}

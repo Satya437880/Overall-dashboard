@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
+import { readSso } from '../lib/sso.js';
 
 // Optional one-line login helper: values are kept only in this browser (localStorage), never in the code.
 function useSaved(key, fallback = '') {
@@ -58,12 +59,24 @@ export default function Embed({ title, url, creds }) {
   }, [creds]);
   const creds_ = useRef({});
   creds_.current = { user, pass };
-  const tried = useRef(false);
-  // Signs in by itself once per page load, so the tool never asks again after the dashboard login.
-  const autoLogin = (win, viaMessage) => {
+  const attempt = useRef(0);
+  const lastAt = useRef(0);
+  // The same login as the dashboard is tried first, then the login saved for the tool. At most two tries, so a wrong
+  // password cannot lock the account.
+  const candidates = () => {
+    if (loginsOff()) return [];
+    const list = [];
+    const s = readSso();
+    if (s?.email && s?.password) list.push([s.email, s.password]);
     const { user: u, pass: p } = creds_.current;
-    if (tried.current || !u || !p) return;
-    tried.current = true;
+    if (u && p && !(s && s.email.toLowerCase() === u.toLowerCase() && s.password === p)) list.push([u, p]);
+    return list;
+  };
+  const autoLogin = (win, viaMessage) => {
+    const list = candidates();
+    if (attempt.current >= list.length || Date.now() - lastAt.current < 7000) return;
+    const [u, p] = list[attempt.current++];
+    lastAt.current = Date.now();
     if (viaMessage) win.postMessage({ ccLogin: { user: u, pass: p } }, '*');
     else win.eval(`(${FILL})(${JSON.stringify(u)},${JSON.stringify(p)})`);
   };
@@ -77,7 +90,7 @@ export default function Embed({ title, url, creds }) {
       try {
         const path = frame.current?.contentWindow?.location.pathname;
         if (path) setOnLogin(LOGIN_PAGES.test(path));
-        if (path === '/login' && !frame.current.contentWindow.location.search && frame.current.contentDocument?.querySelector('input[type=password]')) autoLogin(frame.current.contentWindow, false);
+        if (path === '/login' && frame.current.contentDocument?.querySelector('input[type=password]')) autoLogin(frame.current.contentWindow, false);
       } catch {
         // cross-origin: the page reports its path by message (or the details simply stay available)
       }

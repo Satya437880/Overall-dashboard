@@ -4,6 +4,7 @@ import Login, { SetPassword } from './Login.jsx';
 import Overview from './screens/Overview.jsx';
 import Embed from './screens/Embed.jsx';
 import { useNotifications } from './lib/notify.js';
+import { clearSso } from './lib/sso.js';
 import Sheets from './screens/Sheets.jsx';
 import Meetings from './screens/Meetings.jsx';
 import Settings from './screens/Settings.jsx';
@@ -46,7 +47,7 @@ export default function App() {
   useEffect(() => {
     if (demoMode) return;
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((ev, s) => { if (ev === 'PASSWORD_RECOVERY') setRecovering(true); setSession(s); });
+    const { data } = supabase.auth.onAuthStateChange((ev, s) => { if (ev === 'PASSWORD_RECOVERY') setRecovering(true); if (!s) clearSso(); setSession(s); });
     return () => data.subscription.unsubscribe();
   }, []);
 

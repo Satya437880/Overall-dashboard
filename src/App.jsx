@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, demoMode } from './lib/supabase.js';
-import Login from './Login.jsx';
+import Login, { SetPassword } from './Login.jsx';
 import Overview from './screens/Overview.jsx';
 import Embed from './screens/Embed.jsx';
 import { useNotifications } from './lib/notify.js';
@@ -22,6 +22,7 @@ const hue = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charC
 
 export default function App() {
   const [session, setSession] = useState(demoMode ? { demo: true } : null);
+  const [recovering, setRecovering] = useState(false);
   const [ready, setReady] = useState(demoMode);
   const settings = useSettings();
   const [tab, setTab] = useState('overview');
@@ -45,12 +46,14 @@ export default function App() {
   useEffect(() => {
     if (demoMode) return;
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((ev, s) => { if (ev === 'PASSWORD_RECOVERY') setRecovering(true); setSession(s); });
     return () => data.subscription.unsubscribe();
   }, []);
 
   if (!ready) return null;
-  if (!session) return <Login />;
+  if (recovering && session) return <SetPassword onDone={() => setRecovering(false)} />;
+  // On this computer sign-in is off; /?login previews the sign-in page.
+  if (!session || (demoMode && new URLSearchParams(location.search).has('login'))) return <Login />;
 
   const email = session?.user?.email || '';
   const meta = session?.user?.user_metadata || {};
@@ -62,7 +65,7 @@ export default function App() {
     <>
       <header className="nav">
         <div className="nav-in">
-          <a className="brand" href={SITE} target="_blank" rel="noreferrer" title="Open maplempss.com"><img src="/maple-mark.png" alt="" />Maple MPSS</a>
+          <a className="brand" href={SITE} target="_blank" rel="noreferrer" title="Open maplempss.com"><img src="/maple-mark.png" alt="" />Maple MPSS Overall Dashboard</a>
           <nav>
             {allTabs.map(([id, label]) => (
               <button key={id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => pick(id)}>{label}</button>

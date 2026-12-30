@@ -39,6 +39,14 @@ export default function App() {
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('cc.theme', theme); }, [theme]);
   useNotifications();
   const [opened, setOpened] = useState({});
+  // Once signed in, the Email and LinkedIn tools are opened quietly in the background (one after the other, because
+  // both have a /login page) so they sign in by themselves and the Overview numbers appear without visiting those tabs.
+  useEffect(() => {
+    if (!ready || !session || recovering) return;
+    const t1 = setTimeout(() => { document.cookie = 'ctx=email; path=/; SameSite=Lax'; setOpened((o) => ({ ...o, email: true })); }, 800);
+    const t2 = setTimeout(() => { document.cookie = 'ctx=linkedin; path=/; SameSite=Lax'; setOpened((o) => ({ ...o, linkedin: true })); }, 7000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [ready, session, recovering]);
   useEffect(() => { setOpened((o) => (o[tab] ? o : { ...o, [tab]: true })); }, [tab]);
   const keep = (id, node) => (opened[id] || tab === id) ? <div key={id} className={'keep' + (tab === id ? '' : ' off')}>{node}</div> : null;
   const [range]  = useState('7d');

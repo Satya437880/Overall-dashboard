@@ -32,6 +32,13 @@ if (typeof window !== 'undefined') window.addEventListener('cc-logout', () => { 
 
 function useOverview() {
   const [d, setD] = useState(cache || { loading: true });
+  const [tick, setTick] = useState(0);
+  // A tool finished signing in (automatically) in the background: read the numbers again.
+  useEffect(() => {
+    const on = () => { cache = null; setTick((n) => n + 1); };
+    window.addEventListener('cc-logged-in', on);
+    return () => window.removeEventListener('cc-logged-in', on);
+  }, []);
   useEffect(() => {
     if (cache && Date.now() - cachedAt < 60000) return;
     let live = true;
@@ -47,7 +54,7 @@ function useOverview() {
       if (live) setD(cache);
     });
     return () => { live = false; };
-  }, []);
+  }, [tick]);
   return d;
 }
 

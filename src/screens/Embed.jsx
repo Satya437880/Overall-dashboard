@@ -59,6 +59,12 @@ export default function Embed({ title, url, creds }) {
   }, [creds]);
   const creds_ = useRef({});
   creds_.current = { user, pass };
+  const wasLogin = useRef(false);
+  // Tells the rest of the dashboard (the Overview numbers) when this tool has just signed in.
+  const seenPath = (path) => {
+    if (LOGIN_PAGES.test(path)) wasLogin.current = true;
+    else if (wasLogin.current) { wasLogin.current = false; window.dispatchEvent(new Event('cc-logged-in')); }
+  };
   const attempt = useRef(0);
   const lastAt = useRef(0);
   // The same login as the dashboard is tried first, then the login saved for the tool. At most two tries, so a wrong
@@ -89,7 +95,7 @@ export default function Embed({ title, url, creds }) {
     const id = setInterval(() => {
       try {
         const path = frame.current?.contentWindow?.location.pathname;
-        if (path) setOnLogin(LOGIN_PAGES.test(path));
+        if (path) { setOnLogin(LOGIN_PAGES.test(path)); seenPath(path); }
         if (path === '/login' && frame.current.contentDocument?.querySelector('input[type=password]')) autoLogin(frame.current.contentWindow, false);
       } catch {
         // cross-origin: the page reports its path by message (or the details simply stay available)
@@ -99,6 +105,7 @@ export default function Embed({ title, url, creds }) {
     const onMsg = (e) => {
       if (e.source === frame.current?.contentWindow && typeof e.data?.ccPath === 'string') {
         setOnLogin(LOGIN_PAGES.test(e.data.ccPath));
+        seenPath(e.data.ccPath);
         if (e.data.ccPath === '/login') autoLogin(e.source, true);
       }
     };

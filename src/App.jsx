@@ -3,6 +3,7 @@ import { supabase, demoMode } from './lib/supabase.js';
 import Login from './Login.jsx';
 import Overview from './screens/Overview.jsx';
 import Embed from './screens/Embed.jsx';
+import { useNotifications } from './lib/notify.js';
 import Sheets from './screens/Sheets.jsx';
 import Meetings from './screens/Meetings.jsx';
 import Settings from './screens/Settings.jsx';
@@ -16,6 +17,9 @@ const TABS = [
 ];
 const RANGES = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['quarter', 'Quarter']];
 
+// Same colour rule as the email tool's avatars, so a person has the same colour in both.
+const hue = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+
 export default function App() {
   const [session, setSession] = useState(demoMode ? { demo: true } : null);
   const [ready, setReady] = useState(demoMode);
@@ -24,6 +28,14 @@ export default function App() {
   // Embedded tools stay loaded once opened, so switching tabs does not reload them or ask for a login again.
   // /login and the logo files exist in both tools, so the server is told which one is on screen.
   const pick = (id) => { document.cookie = `ctx=${id === 'linkedin' ? 'linkedin' : 'email'}; path=/; SameSite=Lax`; setTab(id); };
+  const [theme, setTheme] = useState(() => localStorage.getItem('cc.theme') || 'light');
+  useEffect(() => {
+    const on = () => setTheme(localStorage.getItem('cc.theme') || 'light');
+    window.addEventListener('cc-theme', on);
+    return () => window.removeEventListener('cc-theme', on);
+  }, []);
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('cc.theme', theme); }, [theme]);
+  useNotifications();
   const [opened, setOpened] = useState({});
   useEffect(() => { setOpened((o) => (o[tab] ? o : { ...o, [tab]: true })); }, [tab]);
   const keep = (id, node) => (opened[id] || tab === id) ? <div key={id} className={'keep' + (tab === id ? '' : ' off')}>{node}</div> : null;
@@ -40,8 +52,12 @@ export default function App() {
   if (!ready) return null;
   if (!session) return <Login />;
 
+  const email = session?.user?.email || '';
+  const meta = session?.user?.user_metadata || {};
+  const first = String(meta.full_name || meta.name || email.split('@')[0] || 'User').trim().split(/[\s._-]+/)[0] || 'User';
+  const shown = { name: first.charAt(0).toUpperCase() + first.slice(1) };
   const custom = settings.custom.filter((c) => c.name && c.url);
-  const allTabs = [...TABS.slice(0, -1), ...custom.map((c, i) => [`custom-${i}`, c.name]), TABS[TABS.length - 1]];
+  const allTabs = [...TABS.slice(0, -1), ...custom.map((c, i) => [`custom-${i}`, c.name])];
   return (
     <>
       <header className="nav">
@@ -53,7 +69,18 @@ export default function App() {
             ))}
           </nav>
           <div className="filters">
-            {!demoMode && <button className="link" onClick={() => supabase.auth.signOut()}>Sign out</button>}
+            <div className="me">
+              <button className={'tab' + (tab === 'settings' ? ' on' : '')} onClick={() => pick('settings')}>Settings</button>
+              {(demoMode || session?.user) && (
+                <div className="usercard">
+                  <span className="av" style={{ background: `hsl(${hue(demoMode ? 'Guest' : shown.name)} 45% 48%)` }}>{(demoMode ? 'G' : shown.name[0]).toUpperCase()}</span>
+                  <span className="who2"><strong>{demoMode ? 'Guest' : shown.name}</strong>{!demoMode && <span title={email}>{email}</span>}</span>
+                  <button className="logout" onClick={() => !demoMode && supabase.auth.signOut()} title="Sign out">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>

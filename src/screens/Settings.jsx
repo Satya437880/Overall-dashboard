@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { EMAIL_ORIGINAL_URL, LINKEDIN_URL } from '../lib/site.js';
+import Members from './Members.jsx';
+import { LEAD_TIMES, NOTIFY_TYPES, readNotify, writeNotify, allowNotifications, canNotify } from '../lib/notify.js';
 import { useSettings, writeSettings, resetSettings, defaultSettings, getIcsUrl, setIcsUrl, getGoogleIcsUrl, setGoogleIcsUrl, calendarHeaders } from '../lib/settings.js';
 
 const LINKS = [
@@ -58,6 +60,15 @@ export default function Settings() {
   const [sheets, setSheets] = useState(settings.sheets);
   const [custom, setCustom] = useState(settings.custom);
   const [saved, setSaved] = useState('');
+  const [notify, setNotify] = useState(readNotify);
+  const [perm, setPerm] = useState(canNotify() ? Notification.permission : 'unsupported');
+  const toggleNotify = async (k) => {
+    const next = { ...notify, [k]: !notify[k] };
+    if (next[k]) { const p = await allowNotifications(); setPerm(p); if (p !== 'granted') return; }
+    setNotify(next); writeNotify(next);
+  };
+  const [theme, setThemeNow] = useState(() => localStorage.getItem('cc.theme') || 'light');
+  const chooseTheme = (v) => { localStorage.setItem('cc.theme', v); setThemeNow(v); window.dispatchEvent(new Event('cc-theme')); };
   const [off, setLoginsOff] = useState(() => localStorage.getItem('cc.logins.off') === '1');
   const [ics, setIcs] = useState(getIcsUrl());
   const [gics, setGics] = useState(getGoogleIcsUrl());
@@ -84,6 +95,37 @@ export default function Settings() {
 
   return (
     <div className="settings">
+      <Members />
+
+      <section className="notify">
+        <h2>Notifications</h2>
+        <p className="muted small">Get alerted when things need your attention.</p>
+        <div className="panel notify-card">
+          {NOTIFY_TYPES.map(([k, title, text]) => (
+            <div className="notify-row" key={k}>
+              <div><div className="notify-title">{title}</div><div className="muted small">{k === 'meeting' ? `Desktop notification ${(LEAD_TIMES.find(([m]) => m === (Number(notify.meetingMins) || 15)) || LEAD_TIMES[2])[1]} before a meeting starts.` : text}</div></div>
+              {k === 'meeting' && (
+                <select className="notify-select" value={Number(notify.meetingMins) || 15} onChange={(e) => { const next = { ...notify, meetingMins: Number(e.target.value) }; setNotify(next); writeNotify(next); }}>
+                  {LEAD_TIMES.map(([m, label]) => <option key={m} value={m}>{label} before</option>)}
+                </select>
+              )}
+              <button role="switch" aria-checked={!!notify[k]} className={'switch' + (notify[k] ? ' on' : '')} onClick={() => toggleNotify(k)}><i /></button>
+            </div>
+          ))}
+        </div>
+        {perm === 'denied' && <p className="muted small">Notifications are blocked for this site in your browser. Allow them in the site settings (the lock icon next to the address), then switch these on.</p>}
+        {perm === 'unsupported' && <p className="muted small">This browser does not support desktop notifications.</p>}
+      </section>
+
+      <section className="panel">
+        <h2>Theme</h2>
+        <p className="muted small">Light or dark look for the dashboard. The tools shown inside tabs keep their own look.</p>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className={'chip' + (theme === 'light' ? ' on' : '')} onClick={() => chooseTheme('light')}>Light</button>
+          <button className={'chip' + (theme === 'dark' ? ' on' : '')} onClick={() => chooseTheme('dark')}>Dark</button>
+        </div>
+      </section>
+
       <section className="panel">
         <h2>Connections</h2>
         <ul className="rows">

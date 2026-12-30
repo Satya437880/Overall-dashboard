@@ -72,6 +72,28 @@ function linkedinLeadsApi() {
   };
 }
 
+function membersApi() {
+  return {
+    name: 'members-api',
+    configureServer(server) {
+      const env = loadEnv('development', process.cwd(), '');
+      for (const k of ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_EMAILS']) if (env[k]) process.env[k] = env[k];
+      server.middlewares.use('/api/members', async (req, res) => {
+        let raw = '';
+        for await (const c of req) raw += c;
+        const { default: handler } = await server.ssrLoadModule('/api/members.js');
+        const out = {
+          setHeader: (k, val) => res.setHeader(k, val),
+          status(c) { res.statusCode = c; return out; },
+          json(j) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(j)); },
+          end(b) { res.end(b); },
+        };
+        await handler({ method: req.method, headers: req.headers, body: raw }, out);
+      });
+    },
+  };
+}
+
 function toolLogoutApi() {
   return {
     name: 'tool-logout-api',
@@ -128,7 +150,7 @@ function calendlyApi() {
 }
 
 export default defineConfig({
-  plugins: [react(), linkedinProxy(), calendlyApi(), linkedinLeadsApi(), outlookApi(), toolLogoutApi()],
+  plugins: [react(), linkedinProxy(), calendlyApi(), linkedinLeadsApi(), outlookApi(), toolLogoutApi(), membersApi()],
   build: { assetsDir: 'dash-assets' },
   server: {
     proxy: {

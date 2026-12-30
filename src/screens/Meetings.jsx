@@ -177,7 +177,7 @@ export default function Meetings() {
               <li key={m.id}>
                 <span className={'dot ' + (view === 'past' ? 'grey' : 'green')} />
                 <div>
-                  <strong>{time(m.start)}</strong> · {m.name.trim()}{m.source && <span className="badge teams">{m.source}</span>}
+                  <strong>{time(m.start)}</strong> · {m.name.trim()}{m.source && <span className="badge teams">{m.source}</span>}{m.via && <span className="badge">{m.via}</span>}
                   <div className="small muted">
                     {m.invitee ? [m.invitee.name, m.invitee.email].filter(Boolean).join(' · ') : m.source ? 'From your calendar' : 'No invitee'}
                     {view === 'upcoming' && m.joinUrl && <> · <a href={m.joinUrl} target="_blank" rel="noreferrer">Join</a></>}

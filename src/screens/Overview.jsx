@@ -117,7 +117,7 @@ export default function Overview() {
                 <li key={m.id}>
                   <span className="dot green" />
                   <div>
-                    <strong>{m.source ? m.name : m.invitee?.name || 'Meeting'}{m.source && <span className="badge teams">{m.source}</span>}</strong>
+                    <strong>{m.source ? m.name : m.invitee?.name || 'Meeting'}{m.source && <span className="badge teams">{m.source}</span>}{m.via && <span className="badge">{m.via}</span>}</strong>
                     <div className="small muted">
                       {new Date(m.start).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · {new Date(m.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {m.source ? `${m.source} meeting` : m.name.trim()}
                       {m.joinUrl && <> · <a href={m.joinUrl} target="_blank" rel="noreferrer">Join</a></>}

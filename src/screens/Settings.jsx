@@ -52,8 +52,38 @@ function Status({ s }) {
   return <span className="status"><span className={'dot ' + color} />{text}</span>;
 }
 
+const NAV = [
+  ['team', 'Team members', 'Who can sign in'],
+  ['notifications', 'Notifications', 'Desktop alerts'],
+  ['appearance', 'Appearance', 'Light or dark'],
+  ['connections', 'Connections', 'Status of each tool'],
+  ['calendars', 'Calendars', 'Outlook, Teams, Google, Zoom'],
+  ['links', 'Links & tabs', 'Tab addresses and extra tabs'],
+  ['sheets', 'Sheets', 'Google Sheet buttons'],
+  ['logins', 'Tool sign-in', 'Email and LinkedIn'],
+  ['advanced', 'Advanced', 'Reset'],
+];
+
+function Section({ title, desc, children }) {
+  return (
+    <section className="st-section">
+      <header className="st-head"><h2>{title}</h2>{desc && <p>{desc}</p>}</header>
+      {children}
+    </section>
+  );
+}
+const Card = ({ children, className = '' }) => <div className={'st-card ' + className}>{children}</div>;
+const Row = ({ title, help, children }) => (
+  <div className="st-row">
+    <div className="st-rowtext"><div className="st-rowtitle">{title}</div>{help && <div className="st-help">{help}</div>}</div>
+    {children && <div className="st-ctl">{children}</div>}
+  </div>
+);
+
 export default function Settings() {
   const settings = useSettings();
+  const [section, setSection] = useState(() => localStorage.getItem('cc.settings.section') || 'team');
+  const go = (id) => { setSection(id); localStorage.setItem('cc.settings.section', id); };
   const [tick, setTick] = useState(0);
   const status = useStatus(settings.links, settings.sheets, tick);
   const [links, setLinks] = useState(settings.links);
@@ -74,153 +104,188 @@ export default function Settings() {
   const [gics, setGics] = useState(getGoogleIcsUrl());
   const connectIcs = () => { setIcsUrl(ics); setGoogleIcsUrl(gics); location.reload(); };
 
+  // Unsaved changes are the links, extra tabs and sheets on this page.
+  const dirty = JSON.stringify({ links, sheets, custom }) !== JSON.stringify({ links: settings.links, sheets: settings.sheets, custom: settings.custom });
   const flash = (m) => { setSaved(m); setTimeout(() => setSaved(''), 2500); };
-  const save = () => { writeSettings({ links, sheets, custom }); flash('Saved'); };
+  const save = () => { writeSettings({ links, sheets, custom }); flash('Changes saved'); };
+  const discard = () => { setLinks(settings.links); setSheets(settings.sheets); setCustom(settings.custom); };
   const clearLogins = async () => {
     Object.keys(localStorage).filter((k) => /^cc\.(linkedin|email)\./.test(k)).forEach((k) => localStorage.removeItem(k));
     localStorage.setItem('cc.logins.off', '1');
     setLoginsOff(true);
     window.dispatchEvent(new Event('cc-logins'));
-    // Also log the Email and LinkedIn tools out in this browser, so their status reads "Not logged in".
     await fetch('/api/tool-logout', { method: 'POST' }).catch(() => {});
     window.dispatchEvent(new Event('cc-logout'));
     setTick((n) => n + 1);
   };
   const reset = async () => {
+    if (!window.confirm('Reset links, extra tabs and sheets to the built-in ones, and sign out of the Email and LinkedIn tools in this browser?')) return;
     resetSettings(); setLinks(defaultSettings.links); setSheets(defaultSettings.sheets.map((s) => ({ ...s }))); setCustom([]);
     await clearLogins();
   };
-  const turnLoginsOn = () => { localStorage.removeItem('cc.logins.off'); setLoginsOff(false); flash('Login details switched on. Reload the page.'); };
+  const turnLoginsOn = () => { localStorage.removeItem('cc.logins.off'); setLoginsOff(false); flash('Auto sign-in is on. Reload the page.'); };
   const setSheet = (i, patch) => setSheets((a) => a.map((s, n) => (n === i ? { ...s, ...patch } : s)));
+  const cur = NAV.find(([id]) => id === section) || NAV[0];
+
+  const connection = (label, s) => <Row key={label} title={label}><Status s={s} /></Row>;
 
   return (
-    <div className="settings">
-      <Members />
-
-      <section className="notify">
-        <h2>Notifications</h2>
-        <p className="muted small">Get alerted when things need your attention.</p>
-        <div className="panel notify-card">
-          {NOTIFY_TYPES.map(([k, title, text]) => (
-            <div className="notify-row" key={k}>
-              <div><div className="notify-title">{title}</div><div className="muted small">{k === 'meeting' ? `Desktop notification ${(LEAD_TIMES.find(([m]) => m === (Number(notify.meetingMins) || 15)) || LEAD_TIMES[2])[1]} before a meeting starts.` : text}</div></div>
-              {k === 'meeting' && (
-                <select className="notify-select" value={Number(notify.meetingMins) || 15} onChange={(e) => { const next = { ...notify, meetingMins: Number(e.target.value) }; setNotify(next); writeNotify(next); }}>
-                  {LEAD_TIMES.map(([m, label]) => <option key={m} value={m}>{label} before</option>)}
-                </select>
-              )}
-              <button role="switch" aria-checked={!!notify[k]} className={'switch' + (notify[k] ? ' on' : '')} onClick={() => toggleNotify(k)}><i /></button>
-            </div>
+    <div className="st">
+      <header className="st-top"><h1>Settings</h1><p>Manage your team, alerts, connections and links.</p></header>
+      <div className="st-body">
+        <nav className="st-nav" aria-label="Settings sections">
+          {NAV.map(([id, label, hint]) => (
+            <button key={id} className={'st-navitem' + (section === id ? ' on' : '')} onClick={() => go(id)} aria-current={section === id ? 'page' : undefined}>
+              <span>{label}</span><small>{hint}</small>
+            </button>
           ))}
-        </div>
-        {perm === 'denied' && <p className="muted small">Notifications are blocked for this site in your browser. Allow them in the site settings (the lock icon next to the address), then switch these on.</p>}
-        {perm === 'unsupported' && <p className="muted small">This browser does not support desktop notifications.</p>}
-      </section>
+        </nav>
 
-      <section className="panel">
-        <h2>Theme</h2>
-        <p className="muted small">Light or dark look for the dashboard. The tools shown inside tabs keep their own look.</p>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className={'chip' + (theme === 'light' ? ' on' : '')} onClick={() => chooseTheme('light')}>Light</button>
-          <button className={'chip' + (theme === 'dark' ? ' on' : '')} onClick={() => chooseTheme('dark')}>Dark</button>
-        </div>
-      </section>
+        <div className="st-main">
+          {section === 'team' && <Members />}
 
-      <section className="panel">
-        <h2>Connections</h2>
-        <ul className="rows">
-          <li><span className="grow">Calendly (Meetings)</span><Status s={status.calendly} /></li>
-          <li><span className="grow">LinkedIn dashboard (leads)</span><Status s={status.linkedin} /></li>
-          <li><span className="grow">Email tool</span><Status s={status.email} /></li>
-          <li><span className="grow">Outlook / Teams calendar</span><Status s={status.outlook} /></li>
-          <li><span className="grow">Google Calendar and Zoom</span><Status s={status.google} /></li>
-          <li><span className="grow">CRM</span><Status s={status.crm} /></li>
-          <li><span className="grow">Website</span><Status s={status.website} /></li>
-          <li><span className="grow">Sheets</span><Status s={status.sheets} /></li>
-        </ul>
-      </section>
+          {section === 'notifications' && (
+            <Section title="Notifications" desc="Get alerted when things need your attention. Alerts arrive while the dashboard is open in a browser tab.">
+              <Card>
+                <Row title="New email reply" help="Desktop notification when the Email tool gets a new reply.">
+                  <button role="switch" aria-checked={!!notify.reply} className={'switch' + (notify.reply ? ' on' : '')} onClick={() => toggleNotify('reply')}><i /></button>
+                </Row>
+                <Row title="New hot lead on LinkedIn" help="Desktop notification when a new hot lead appears.">
+                  <button role="switch" aria-checked={!!notify.lead} className={'switch' + (notify.lead ? ' on' : '')} onClick={() => toggleNotify('lead')}><i /></button>
+                </Row>
+                <Row title="Meeting starting soon" help="Desktop notification before a Calendly or calendar meeting.">
+                  <select className="st-select" value={Number(notify.meetingMins) || 15} onChange={(e) => { const next = { ...notify, meetingMins: Number(e.target.value) }; setNotify(next); writeNotify(next); }}>
+                    {LEAD_TIMES.map(([m, label]) => <option key={m} value={m}>{label} before</option>)}
+                  </select>
+                  <button role="switch" aria-checked={!!notify.meeting} className={'switch' + (notify.meeting ? ' on' : '')} onClick={() => toggleNotify('meeting')}><i /></button>
+                </Row>
+              </Card>
+              {perm === 'denied' && <p className="st-note warn">Notifications are blocked for this site in your browser. Allow them from the lock icon next to the address, then switch these on.</p>}
+              {perm === 'unsupported' && <p className="st-note warn">This browser does not support desktop notifications.</p>}
+            </Section>
+          )}
 
-      <section className="panel">
-        <h2>Tool links</h2>
-        {LINKS.map(([k, label]) => (
-          <label key={k} className="field">{label}
-            <input value={links[k]} onChange={(e) => setLinks({ ...links, [k]: e.target.value })} />
-          </label>
-        ))}
-        <div className="field">
-          <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-            <span>Outlook / Teams calendar (ICS link from Outlook &gt; Settings &gt; Calendar &gt; Shared calendars &gt; Publish a calendar)</span>
-          </span>
-          <div className="sheet-row" style={{ gridTemplateColumns: '1fr auto auto' }}>
-            <input type="password" autoComplete="off" value={ics} placeholder="https://outlook.office365.com/owa/calendar/.../reachcalendar.ics" onChange={(e) => setIcs(e.target.value)} aria-label="Outlook calendar link" />
-            <button className="chip" onClick={connectIcs}>Connect</button>
-            <button className="chip" onClick={() => { setIcsUrl(''); location.reload(); }}>Disconnect</button>
-          </div>
-        </div>
-        <div className="field">
-          <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-            <span>Google Calendar and Zoom (Google Calendar &gt; Settings &gt; your calendar &gt; Integrate calendar &gt; Secret address in iCal format). Zoom meetings appear here when they are scheduled in this calendar.</span>
-          </span>
-          <div className="sheet-row" style={{ gridTemplateColumns: '1fr auto auto' }}>
-            <input type="password" autoComplete="off" value={gics} placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" onChange={(e) => setGics(e.target.value)} aria-label="Google calendar link" />
-            <button className="chip" onClick={connectIcs}>Connect</button>
-            <button className="chip" onClick={() => { setGoogleIcsUrl(''); location.reload(); }}>Disconnect</button>
-          </div>
-        </div>
-        <div className="field">Email tool
-          <div className="sheet-row" style={{ gridTemplateColumns: '1fr auto' }}>
-            <input value={EMAIL_ORIGINAL_URL} readOnly />
-            <a className="chip" href={EMAIL_ORIGINAL_URL} target="_blank" rel="noreferrer">Open ↗</a>
-          </div>
-        </div>
-        <div className="field">LinkedIn dashboard
-          <div className="sheet-row" style={{ gridTemplateColumns: '1fr auto' }}>
-            <input value={LINKEDIN_URL} readOnly />
-            <a className="chip" href={LINKEDIN_URL} target="_blank" rel="noreferrer">Open ↗</a>
-          </div>
-        </div>
-      </section>
+          {section === 'appearance' && (
+            <Section title="Appearance" desc="Choose how the dashboard looks. The tools shown inside tabs keep their own look.">
+              <div className="st-themes">
+                {[['light', 'Light'], ['dark', 'Dark']].map(([v, label]) => (
+                  <button key={v} className={'st-theme' + (theme === v ? ' on' : '')} onClick={() => chooseTheme(v)} aria-pressed={theme === v}>
+                    <span className={'st-swatch ' + v}><i /><i /><i /></span>
+                    <span className="st-themelabel">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </Section>
+          )}
 
-      <section className="panel">
-        <h2>Added links</h2>
-        <p className="muted small">Add any other tool. Each link becomes its own tab in the top bar, opened inside the dashboard. Click Save settings to apply.</p>
-        {custom.map((c, i) => (
-          <div key={i} className="sheet-row">
-            <input className="nm" value={c.name} placeholder="Tab name" onChange={(e) => setCustom((a) => a.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} aria-label="Link name" />
-            <input value={c.url} placeholder="https://..." onChange={(e) => setCustom((a) => a.map((x, n) => (n === i ? { ...x, url: e.target.value } : x)))} aria-label="Link address" />
-            <button className="chip" onClick={() => setCustom((a) => a.filter((_, n) => n !== i))} title="Remove">✕</button>
-          </div>
-        ))}
-        <div><button className="chip" onClick={() => setCustom((a) => [...a, { name: '', url: '' }])}>+ Add link</button></div>
-      </section>
+          {section === 'connections' && (
+            <Section title="Connections" desc="Whether each tool is reachable right now.">
+              <Card>
+                {connection('Calendly (Meetings)', status.calendly)}
+                {connection('LinkedIn dashboard (leads)', status.linkedin)}
+                {connection('Email tool', status.email)}
+                {connection('Outlook / Teams calendar', status.outlook)}
+                {connection('Google Calendar and Zoom', status.google)}
+                {connection('CRM', status.crm)}
+                {connection('Website', status.website)}
+                {connection('Sheets', status.sheets)}
+              </Card>
+              <div><button className="btn" onClick={() => setTick((n) => n + 1)}>Check again</button></div>
+            </Section>
+          )}
 
-      <section className="panel">
-        <h2>Sheets</h2>
-        <p className="muted small">Name and link for each button on the Sheets tab. Leave a link empty to show "No link added yet".</p>
-        {sheets.map((s, i) => (
-          <div key={i} className="sheet-row">
-            <input className="nm" value={s.name} onChange={(e) => setSheet(i, { name: e.target.value })} aria-label="Sheet name" />
-            <input value={s.url} placeholder="Paste the Google Sheet link" onChange={(e) => setSheet(i, { url: e.target.value })} aria-label="Sheet link" />
-            <button className="chip" onClick={() => setSheets((a) => a.filter((_, n) => n !== i))} title="Remove">✕</button>
-          </div>
-        ))}
-        <div><button className="chip" onClick={() => setSheets((a) => [...a, { name: `Sheet ${a.length + 1}`, url: '' }])}>+ Add sheet</button></div>
-      </section>
+          {section === 'calendars' && (
+            <Section title="Calendars" desc="Connect a calendar so meetings blocked in Teams, Outlook, Google Calendar or Zoom appear next to your Calendly meetings.">
+              <Card className="st-pad">
+                <div className="st-cal">
+                  <div className="st-calhead"><h3>Outlook / Teams</h3><Status s={status.outlook} /></div>
+                  <label className="st-label" htmlFor="ics">Published calendar link (ICS)</label>
+                  <input id="ics" type="password" autoComplete="off" value={ics} placeholder="https://outlook.office365.com/owa/calendar/.../reachcalendar.ics" onChange={(e) => setIcs(e.target.value)} />
+                  <details className="st-how"><summary>Where do I find this link?</summary>Outlook → Settings → Calendar → Shared calendars → Publish a calendar → choose the calendar, set "Can view all details", click Publish and copy the ICS link.</details>
+                  <div className="st-actions"><button className="btn primary-btn" onClick={connectIcs}>Connect</button><button className="btn" onClick={() => { setIcsUrl(''); location.reload(); }}>Disconnect</button></div>
+                </div>
+              </Card>
+              <Card className="st-pad">
+                <div className="st-cal">
+                  <div className="st-calhead"><h3>Google Calendar and Zoom</h3><Status s={status.google} /></div>
+                  <label className="st-label" htmlFor="gics">Secret address in iCal format</label>
+                  <input id="gics" type="password" autoComplete="off" value={gics} placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" onChange={(e) => setGics(e.target.value)} />
+                  <details className="st-how"><summary>Where do I find this link?</summary>Google Calendar → Settings → your calendar → Integrate calendar → Secret address in iCal format. Zoom meetings appear here when they are scheduled in this calendar.</details>
+                  <div className="st-actions"><button className="btn primary-btn" onClick={connectIcs}>Connect</button><button className="btn" onClick={() => { setGoogleIcsUrl(''); location.reload(); }}>Disconnect</button></div>
+                </div>
+              </Card>
+            </Section>
+          )}
 
-      <section className="panel">
-        <h2>Saved login details</h2>
-        <p className="muted small">The dashboard signs in to the Email and LinkedIn tools for you after you sign in here.</p>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button className="chip" onClick={clearLogins}>Clear saved login details</button>
-          {off && <><span className="muted small">Off: the tools will not be filled in or signed in automatically.</span><button className="chip" onClick={turnLoginsOn}>Switch back on</button></>}
+          {section === 'links' && (
+            <Section title="Links & tabs" desc="The address each tab opens, and any extra tools you want as their own tab.">
+              <Card className="st-pad">
+                <div className="st-form">
+                  {LINKS.map(([k, label]) => (
+                    <div key={k} className="st-field"><label className="st-label" htmlFor={'l-' + k}>{label}</label><input id={'l-' + k} value={links[k]} onChange={(e) => setLinks({ ...links, [k]: e.target.value })} /></div>
+                  ))}
+                  <div className="st-field"><span className="st-label">Email tool</span><div className="st-inline"><input value={EMAIL_ORIGINAL_URL} readOnly /><a className="btn" href={EMAIL_ORIGINAL_URL} target="_blank" rel="noreferrer">Open</a></div></div>
+                  <div className="st-field"><span className="st-label">LinkedIn dashboard</span><div className="st-inline"><input value={LINKEDIN_URL} readOnly /><a className="btn" href={LINKEDIN_URL} target="_blank" rel="noreferrer">Open</a></div></div>
+                </div>
+              </Card>
+              <header className="st-sub"><h3>Extra tabs</h3><p>Each link becomes its own tab in the top bar, opened inside the dashboard.</p></header>
+              <Card className="st-pad">
+                {custom.length === 0 && <p className="st-empty">No extra tabs yet.</p>}
+                {custom.map((c, i) => (
+                  <div key={i} className="st-line">
+                    <input className="nm" value={c.name} placeholder="Tab name" onChange={(e) => setCustom((a) => a.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} aria-label="Tab name" />
+                    <input value={c.url} placeholder="https://…" onChange={(e) => setCustom((a) => a.map((x, n) => (n === i ? { ...x, url: e.target.value } : x)))} aria-label="Tab address" />
+                    <button className="btn ghost" onClick={() => setCustom((a) => a.filter((_, n) => n !== i))} aria-label="Remove tab">Remove</button>
+                  </div>
+                ))}
+                <div><button className="btn" onClick={() => setCustom((a) => [...a, { name: '', url: '' }])}>+ Add tab</button></div>
+              </Card>
+            </Section>
+          )}
+
+          {section === 'sheets' && (
+            <Section title="Sheets" desc="The name and link for each button on the Sheets tab. A button with no link shows “No link added yet”.">
+              <Card className="st-pad">
+                {sheets.map((s, i) => (
+                  <div key={i} className="st-line">
+                    <input className="nm" value={s.name} onChange={(e) => setSheet(i, { name: e.target.value })} aria-label="Sheet name" />
+                    <input value={s.url} placeholder="Paste the Google Sheet link" onChange={(e) => setSheet(i, { url: e.target.value })} aria-label="Sheet link" />
+                    <button className="btn ghost" onClick={() => setSheets((a) => a.filter((_, n) => n !== i))} aria-label="Remove sheet">Remove</button>
+                  </div>
+                ))}
+                <div><button className="btn" onClick={() => setSheets((a) => [...a, { name: `Sheet ${a.length + 1}`, url: '' }])}>+ Add sheet</button></div>
+              </Card>
+            </Section>
+          )}
+
+          {section === 'logins' && (
+            <Section title="Tool sign-in" desc="After you sign in here, the dashboard signs in to the Email and LinkedIn tools for you.">
+              <Card>
+                <Row title="Automatic sign-in" help={off ? 'Off. The tools will not be signed in for you.' : 'On. The tools open already signed in.'}>
+                  {off ? <button className="btn primary-btn" onClick={turnLoginsOn}>Switch on</button> : <button className="btn" onClick={clearLogins}>Clear and sign out</button>}
+                </Row>
+              </Card>
+              <p className="st-note">Clearing removes the saved details from this browser, signs the tools out here, and turns automatic sign-in off.</p>
+            </Section>
+          )}
+
+          {section === 'advanced' && (
+            <Section title="Advanced" desc="Actions that change more than one setting.">
+              <Card className="st-danger">
+                <Row title="Reset to defaults" help="Sets links, extra tabs and sheets back to the built-in ones, and signs out of the Email and LinkedIn tools in this browser.">
+                  <button className="btn danger" onClick={reset}>Reset</button>
+                </Row>
+              </Card>
+            </Section>
+          )}
         </div>
-      </section>
-
-      <div className="savebar">
-        <button className="primary" onClick={save}>Save settings</button>
-        <button className="chip" onClick={reset}>Reset to defaults</button>
-        {saved && <span className="muted small">{saved}</span>}
       </div>
+
+      {(dirty || saved) && (
+        <div className="st-savebar" role="status">
+          {dirty ? <><span>You have unsaved changes</span><span className="st-sp" /><button className="btn" onClick={discard}>Discard</button><button className="btn primary-btn" onClick={save}>Save changes</button></> : <span className="ok">✓ {saved}</span>}
+        </div>
+      )}
     </div>
   );
 }

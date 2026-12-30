@@ -51,7 +51,12 @@ export default function Members() {
     load();
   };
 
-  if (state === 'hidden' || state === 'loading') return null;
+  if (state === 'loading') return <p className="muted">Loading…</p>;
+  if (state === 'hidden') {
+    return (
+      <section className="st-section"><header className="st-head"><h2>Team members</h2><p>Only an admin can see and manage the team.</p></header></section>
+    );
+  }
   if (state === 'off') {
     return (
       <section className="panel">

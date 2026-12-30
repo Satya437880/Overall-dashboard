@@ -16,10 +16,17 @@ async function call(method, body) {
 const Person = () => <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
 const Bin = () => <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" /></svg>;
 
+const WHY = {
+  401: 'Your sign-in has expired. Sign out and sign in again, then open this page.',
+  403: 'This account is not an admin. Another account was made admin first. Ask that person to make you an admin, or add your email to ADMIN_EMAILS in Vercel and redeploy.',
+  500: 'The server could not reach Supabase to list the team. Check that SUPABASE_SERVICE_ROLE_KEY in Vercel is the real service_role key, then redeploy.',
+};
+
 export default function Members() {
   const [state, setState] = useState('loading'); // loading | list | hidden | setup
   const [members, setMembers] = useState([]);
   const [msg, setMsg] = useState('');
+  const [problem, setProblem] = useState(0);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'member' });
 
@@ -27,7 +34,7 @@ export default function Members() {
     if (!supabase) return setState('off');
     const r = await call('GET');
     if (r.status === 503) return setState('setup');
-    if (!r.ok) return setState('hidden');
+    if (!r.ok) { setProblem(r.status); return setState('hidden'); }
     setMembers(r.members); setState('list');
   };
   useEffect(() => { load(); }, []);
@@ -54,7 +61,7 @@ export default function Members() {
   if (state === 'loading') return <p className="muted">Loading…</p>;
   if (state === 'hidden') {
     return (
-      <section className="st-section"><header className="st-head"><h2>Team members</h2><p>Only an admin can see and manage the team.</p></header></section>
+      <section className="st-section"><header className="st-head"><h2>Team members</h2><p>{WHY[problem] || WHY[500]}</p></header></section>
     );
   }
   if (state === 'off') {

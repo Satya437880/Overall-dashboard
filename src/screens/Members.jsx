@@ -22,11 +22,22 @@ const WHY = {
   500: 'The server could not reach Supabase to list the team. Check that SUPABASE_SERVICE_ROLE_KEY in Vercel is the real service_role key, then redeploy.',
 };
 
+const ago = (iso) => {
+  if (!iso) return 'Never';
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 90) return 'Just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 86400 * 30) return `${Math.round(s / 86400)} days ago`;
+  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
 export default function Members() {
   const [state, setState] = useState('loading'); // loading | list | hidden | setup
   const [members, setMembers] = useState([]);
   const [msg, setMsg] = useState('');
   const [problem, setProblem] = useState(0);
+  const [detail, setDetail] = useState('');
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'member' });
 
@@ -34,7 +45,7 @@ export default function Members() {
     if (!supabase) return setState('off');
     const r = await call('GET');
     if (r.status === 503) return setState('setup');
-    if (!r.ok) { setProblem(r.status); return setState('hidden'); }
+    if (!r.ok) { setProblem(r.status); setDetail(r.detail || ''); return setState('hidden'); }
     setMembers(r.members); setState('list');
   };
   useEffect(() => { load(); }, []);
@@ -42,9 +53,9 @@ export default function Members() {
   const flash = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3500); };
   const add = async (e) => {
     e.preventDefault();
-    const r = await call('POST', form);
+    const r = await call('POST', adding === 'invite' ? { ...form, invite: true } : form);
     if (!r.ok) return flash(r.error || 'Could not add the user.');
-    setForm({ name: '', email: '', password: '', role: 'member' }); setAdding(false); flash('User added. Send them the site address, their email and the password.'); load();
+    setForm({ name: '', email: '', password: '', role: 'member' }); const inv = adding === 'invite'; setAdding(false); flash(inv ? 'Invite sent. They get an email and choose their own password.' : 'User added. Send them the site address, their email and the password.'); load();
   };
   const setRole = async (m, role) => {
     const r = await call('PATCH', { id: m.id, role });
@@ -61,7 +72,7 @@ export default function Members() {
   if (state === 'loading') return <p className="muted">Loading…</p>;
   if (state === 'hidden') {
     return (
-      <section className="st-section"><header className="st-head"><h2>Team members</h2><p>{WHY[problem] || WHY[500]}</p></header></section>
+      <section className="st-section"><header className="st-head"><h2>Team members</h2><p>{WHY[problem] || WHY[500]}{detail && <><br /><small>Detail: {detail}</small></>}</p></header></section>
     );
   }
   if (state === 'off') {
@@ -80,38 +91,63 @@ export default function Members() {
       </section>
     );
   }
+  const fmt = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const active = members.filter((x) => x.lastSignIn || x.you);
+  const pending = members.filter((x) => !x.lastSignIn && !x.you);
+  const RoleSelect = ({ m }) => (
+    <select className="mb-role" value={m.role} onChange={(e) => setRole(m, e.target.value)}><option value="admin">Admin</option><option value="member">Member</option></select>
+  );
   return (
-    <section className="members">
-      <div className="members-head">
-        <div><h2>Workspace members</h2><p className="muted small">Manage your team and change roles.</p></div>
-        <button className="primary" onClick={() => setAdding((a) => !a)}>{adding ? 'Cancel' : '+ Add new user'}</button>
+    <section className="mb">
+      <div className="mb-head">
+        <div><h2>Workspace members</h2><p>Manage your existing team and change roles/permissions.</p></div>
+        <div className="mb-btns">
+        <button className="mb-add alt" onClick={() => setAdding((a) => (a === 'invite' ? false : 'invite'))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg>{adding === 'invite' ? 'Cancel' : 'Add existing users'}</button>
+        <button className="mb-add" onClick={() => setAdding((a) => (a === 'new' ? false : 'new'))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6" /></svg>{adding === 'new' ? 'Cancel' : 'Add new user'}</button>
+        </div>
       </div>
       {adding && (
-        <form className="panel members-form" onSubmit={add}>
+        <form className="mb-card mb-form" onSubmit={add}>
           <input placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input type="email" required placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          <input type="text" required minLength={8} placeholder="Password (8+ characters)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}><option value="member">Member</option><option value="admin">Admin</option></select>
-          <button className="primary">Create user</button>
+          {adding === 'new' && <input type="text" required minLength={8} placeholder="Password (8+ characters)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />}
+          <select className="mb-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}><option value="member">Member</option><option value="admin">Admin</option></select>
+          <button className="mb-add">{adding === 'invite' ? 'Send invite' : 'Create user'}</button>
+          {adding === 'invite' && <p className="mb-hint">They get an email with a link and choose their own password.</p>}
         </form>
       )}
-      <div className="panel members-table">
-        <table>
+      <div className="mb-card">
+        <table className="mb-table">
           <thead><tr><th>Name</th><th>Email</th><th>Role</th><th /></tr></thead>
           <tbody>
-            {members.map((m) => (
+            {active.map((m) => (
               <tr key={m.id}>
-                <td><span className="pi"><Person /></span>{m.name}{m.you && <span className="muted"> (you)</span>}</td>
-                <td className="muted">{m.email}</td>
-                <td><select value={m.role} onChange={(e) => setRole(m, e.target.value)}><option value="admin">Admin</option><option value="member">Member</option></select></td>
-                <td className="r"><button className="icon" title={m.you ? 'You cannot remove yourself' : 'Remove'} disabled={m.you} onClick={() => remove(m)}><Bin /></button></td>
+                <td><span className="mb-av"><Person /></span><b>{m.name}</b>{m.you && <span className="mb-you"> (you)</span>}</td>
+                <td><span className="mb-mail">{m.email}</span>{m.lastSignIn && <small title={m.lastSignIn}>Last sign-in {ago(m.lastSignIn)}</small>}</td>
+                <td><RoleSelect m={m} /></td>
+                <td className="mb-act"><button title={m.you ? 'You cannot remove yourself' : 'Remove'} disabled={m.you} onClick={() => remove(m)}><Bin /></button></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="muted small members-legend"><b>Member:</b> Can use the dashboard tabs <span /> <b>Admin:</b> Everything, including members</p>
-      {msg && <p className="muted small">{msg}</p>}
+      <div className="mb-card">
+        <h3 className="mb-sub">Pending invitations</h3>
+        {pending.length === 0 ? <p className="mb-empty">No pending invitations.</p> : (
+          <table className="mb-table mb-pend"><tbody>
+            {pending.map((m) => (
+              <tr key={m.id}>
+                <td><span className="mb-av"><Person /></span><b>{m.name}</b></td>
+                <td><span className="mb-mail">{m.email}</span><small>{m.joined ? `Invited ${fmt(m.joined)}, not signed in yet` : 'Invited, not signed in yet'}</small></td>
+                <td><RoleSelect m={m} /></td>
+                <td className="mb-act"><button title="Cancel invitation" onClick={() => remove(m)}><Bin /></button></td>
+              </tr>
+            ))}
+          </tbody></table>
+        )}
+      </div>
+      <p className="mb-legend"><span><b>Member:</b> can use the dashboard tabs</span><span><b>Admin:</b> everything, including members</span></p>
+      {msg && <p className="mb-msg">{msg}</p>}
     </section>
   );
 }

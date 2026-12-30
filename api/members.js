@@ -5,11 +5,12 @@ const anon = () => process.env.VITE_SUPABASE_ANON_KEY;
 const svc = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ROLES = ['admin', 'member'];
 
+// Supabase's new secret keys (sb_secret_...) are not JWTs, so they go in apikey only; the older service_role key also goes in Authorization.
 const admin = (path, init = {}) => fetch(`${base()}/auth/v1/admin/${path}`, {
-  ...init, headers: { apikey: svc(), authorization: `Bearer ${svc()}`, 'content-type': 'application/json' },
+  ...init, headers: { apikey: svc(), ...(svc().startsWith('sb_') ? {} : { authorization: `Bearer ${svc()}` }), 'content-type': 'application/json' },
 });
 const nameOf = (u) => u.user_metadata?.full_name || u.user_metadata?.name || (u.email || '').split('@')[0].replace(/^./, (c) => c.toUpperCase());
-const shape = (u, me) => ({ id: u.id, name: nameOf(u), email: u.email, role: u.app_metadata?.role === 'admin' ? 'admin' : 'member', you: u.id === me });
+const shape = (u, me) => ({ id: u.id, name: nameOf(u), email: u.email, role: u.app_metadata?.role === 'admin' ? 'admin' : 'member', you: u.id === me, joined: u.created_at || null, lastSignIn: u.last_sign_in_at || null });
 
 async function whoIsAsking(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -20,7 +21,7 @@ async function whoIsAsking(req) {
 
 async function listUsers() {
   const r = await admin('users?per_page=200');
-  if (!r.ok) throw new Error(`users ${r.status}`);
+  if (!r.ok) throw new Error(`Supabase answered ${r.status} when listing users`);
   return (await r.json()).users || [];
 }
 
@@ -45,6 +46,19 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const { email, password, name } = body;
+      if (body.invite) {
+        // Email invite: Supabase mails a link; the person chooses their own password on arrival.
+        const to = process.env.PUBLIC_SITE_URL || req.headers.origin || '';
+        const r = await fetch(`${base()}/auth/v1/invite${to ? `?redirect_to=${encodeURIComponent(to)}` : ''}`, {
+          method: 'POST', headers: { apikey: svc(), ...(svc().startsWith('sb_') ? {} : { authorization: `Bearer ${svc()}` }), 'content-type': 'application/json' },
+          body: JSON.stringify({ email, data: { full_name: name || '' } }),
+        });
+        const j = await r.json();
+        if (!r.ok) return res.status(400).json({ error: j.msg || j.message || 'Could not send the invite.' });
+        const role = ROLES.includes(body.role) ? body.role : 'member';
+        await admin(`users/${j.id}`, { method: 'PUT', body: JSON.stringify({ app_metadata: { role } }) });
+        return res.status(200).json({ member: shape({ ...j, app_metadata: { role } }, caller.id) });
+      }
       const role = ROLES.includes(body.role) ? body.role : 'member';
       if (!email || !password || String(password).length < 8) return res.status(400).json({ error: 'Enter an email and a password of at least 8 characters.' });
       const r = await admin('users', { method: 'POST', body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { full_name: name || '' }, app_metadata: { role } }) });
@@ -69,6 +83,6 @@ export default async function handler(req, res) {
     }
     return res.status(405).end();
   } catch (e) {
-    return res.status(502).json({ error: 'Could not reach Supabase.' });
+    return res.status(502).json({ error: 'Could not reach Supabase.', detail: String(e.message || e).slice(0, 160) });
   }
 }

@@ -23,7 +23,7 @@ const hue = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charC
 
 export default function App() {
   const [session, setSession] = useState(demoMode ? { demo: true } : null);
-  const [recovering, setRecovering] = useState(false);
+  const [recovering, setRecovering] = useState(() => /type=(invite|recovery)/.test(window.location.hash));
   const [ready, setReady] = useState(demoMode);
   const settings = useSettings();
   const [tab, setTab] = useState('overview');

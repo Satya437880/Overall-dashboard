@@ -83,6 +83,6 @@ export default async function handler(req, res) {
     }
     return res.status(405).end();
   } catch (e) {
-    return res.status(502).json({ error: 'Could not reach Supabase.', detail: String(e.message || e).slice(0, 160) });
+    return res.status(502).json({ error: 'Could not reach Supabase.', detail: `${String(e.message || e).slice(0, 160)} (key in use: starts "${(svc() || '').slice(0, 4)}", ${(svc() || '').length} characters)` });
   }
 }

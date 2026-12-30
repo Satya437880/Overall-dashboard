@@ -125,7 +125,7 @@ export default function Members() {
                 <td><div className="mb-name"><span className="mb-av"><Person /></span><b>{m.name}</b>{m.you && <span className="mb-you">(you)</span>}</div></td>
                 <td><span className="mb-mail">{m.email}</span>{m.lastSignIn && <small title={m.lastSignIn}>Last sign-in {ago(m.lastSignIn)}</small>}</td>
                 <td><RoleSelect m={m} /></td>
-                <td className="mb-act"><button title={m.you ? 'You cannot remove yourself' : 'Remove'} disabled={m.you} onClick={() => remove(m)}><Bin /></button></td>
+                <td className="mb-act">{!m.you && <button title="Remove" onClick={() => remove(m)}><Bin /></button>}</td>
               </tr>
             ))}
           </tbody>

@@ -328,3 +328,12 @@ nav{justify-content:flex-end}
 .ze-card .st-actions{margin-top:12px}.ze-go{padding:11px 20px;border-radius:10px;font-weight:600}
 .ze-go:disabled,.ze-card .btn:disabled{opacity:.6;cursor:wait}
 .ze-head{max-width:560px}
+
+.ze-done{gap:0}
+.ze-ok{margin:0 0 18px;background:#D9F5E3;color:#136B3A;border-radius:12px;padding:14px 18px;font-size:15px}
+.ze-list{margin:0 0 20px}.ze-list>div{display:flex;gap:24px;padding:14px 0;border-top:1px solid var(--border)}.ze-list>div:first-child{border-top:0}
+.ze-list dt{width:110px;flex:none;color:var(--muted);font-weight:600}.ze-list dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.ze-list .mono{font-family:ui-monospace,Consolas,monospace;font-size:13.5px}
+.ze-outline{border-color:var(--orange);color:var(--orange);border-radius:10px;font-weight:600}
+.ze-disc{border:0;background:none;color:var(--red);font-weight:600}.ze-disc:hover{background:none;text-decoration:underline}
+:root[data-theme=dark] .ze-ok{background:#1E3A2A;color:#9BE0B4}

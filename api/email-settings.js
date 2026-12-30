@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     if (!caller) return res.status(401).json({ error: 'sign in required' });
     if (!isAdmin(caller)) return res.status(403).json({ error: 'admin only' });
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-    const state = (c) => ({ connected: !!(c && c.email && c.pass), broken: !!c?.broken, email: c?.email || '', region: c?.region || 'com', siteUrl: c?.siteUrl || '' });
+    const state = (c) => ({ connected: !!(c && c.email && c.pass), broken: !!c?.broken, email: c?.email || '', region: c?.region || 'com', siteUrl: c?.siteUrl || '', host: c?.host || '' });
 
     if (req.method === 'GET') return res.status(200).json(state(await loadMail()));
 
@@ -48,7 +48,7 @@ export default async function handler(req, res) {
       let host;
       try { host = await findHost(email, pass, region); } catch (e) { return res.status(400).json({ error: e.message }); }
       await saveMail({ email, pass, host, region, siteUrl });
-      return res.status(200).json(state({ email, pass, region, siteUrl }));
+      return res.status(200).json(state({ email, pass, region, siteUrl, host }));
     }
     return res.status(405).end();
   } catch (e) {

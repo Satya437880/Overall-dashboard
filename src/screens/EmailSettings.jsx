@@ -22,6 +22,7 @@ export default function EmailSettings() {
   const [form, setForm] = useState({ email: '', password: '', region: 'com', siteUrl: '' });
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState('');
+  const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState({ text: '', bad: false });
 
   const load = async () => {
@@ -39,7 +40,7 @@ export default function EmailSettings() {
     const r = await call('POST', form);
     setBusy('');
     if (!r.ok) return say(r.error || 'Could not connect.', true);
-    setCfg(r); setForm((f) => ({ ...f, password: '' })); say('Zoho mail is connected. Invites will be sent from this address.');
+    setCfg(r); setForm((f) => ({ ...f, password: '' })); setEditing(false); setMsg({ text: '', bad: false });
   };
   const test = async () => {
     setBusy('test'); say('');
@@ -50,7 +51,7 @@ export default function EmailSettings() {
   const disconnect = async () => {
     if (!window.confirm('Disconnect Zoho mail? Invites by email will stop until you connect it again.')) return;
     const r = await call('DELETE');
-    if (r.ok) { setCfg(r); setForm({ email: '', password: '', region: 'com', siteUrl: '' }); say('Disconnected.'); }
+    if (r.ok) { setCfg(r); setEditing(false); setForm({ email: '', password: '', region: 'com', siteUrl: '' }); say('Disconnected.'); }
   };
 
   if (state === 'loading') return <p className="muted">Loading…</p>;
@@ -58,6 +59,32 @@ export default function EmailSettings() {
   if (state === 'hidden') return <section className="st-section"><header className="st-head"><h2>Zoho mail</h2><p>Only an admin can connect the mailbox that sends invites.</p></header></section>;
 
   const connected = cfg.connected;
+  const regionName = (REGIONS.find(([v]) => v === cfg.region) || [])[1] || '';
+  if (connected && !editing) {
+    return (
+      <section className="st-section">
+        <div className="ze-head">
+          <div><h2 className="ze-title">Zoho mail</h2><p className="ze-sub">Log in the mailbox that sends invites. People get an email with a link, and choose their own password.</p></div>
+          <span className="ze-pill on">Connected</span>
+        </div>
+        <div className="st-card ze-card ze-done">
+          <p className="ze-ok">Zoho mail connected. Invites will be sent from this mailbox.</p>
+          <dl className="ze-list">
+            <div><dt>Sends from</dt><dd className="mono">{cfg.email}</dd></div>
+            <div><dt>Zoho server</dt><dd>{cfg.host}{regionName ? ` (${regionName})` : ''}</dd></div>
+            <div><dt>Invite link</dt><dd className={cfg.siteUrl ? 'mono' : 'mono'}>{cfg.siteUrl || 'the address you open this page from'}</dd></div>
+            <div><dt>Saved in</dt><dd>Supabase storage (password stored encrypted)</dd></div>
+          </dl>
+          {msg.text && <p className={'st-note' + (msg.bad ? ' warn' : '')} role="status">{msg.text}</p>}
+          <div className="st-actions">
+            <button type="button" className="btn ze-outline" onClick={test} disabled={busy === 'test'}>{busy === 'test' ? 'Sending…' : 'Send test email to me'}</button>
+            <button type="button" className="btn ghost" onClick={() => setEditing(true)}>Change login</button>
+            <button type="button" className="btn ze-disc" onClick={disconnect}>Disconnect</button>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="st-section">
       <div className="ze-head">
@@ -84,8 +111,7 @@ export default function EmailSettings() {
         {msg.text && <p className={'st-note' + (msg.bad ? ' warn' : '')} role="status">{msg.text}</p>}
         <div className="st-actions">
           <button className="btn primary-btn ze-go" disabled={busy === 'connect'}>{busy === 'connect' ? 'Connecting…' : connected ? 'Save and reconnect' : 'Connect Zoho mail'}</button>
-          {connected && <button type="button" className="btn" onClick={test} disabled={busy === 'test'}>{busy === 'test' ? 'Sending…' : 'Send test email'}</button>}
-          {connected && <button type="button" className="btn ghost" onClick={disconnect}>Disconnect</button>}
+          {connected && <button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>}
         </div>
       </form>
     </section>

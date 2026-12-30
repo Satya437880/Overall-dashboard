@@ -1,6 +1,50 @@
 {
   "rewrites": [
     {
+      "source": "/logo.png",
+      "has": [
+        {
+          "type": "header",
+          "key": "referer",
+          "value": ".*/maplempss-e81359.*"
+        }
+      ],
+      "destination": "https://email-marketings.vercel.app/logo.png"
+    },
+    {
+      "source": "/logo.png",
+      "has": [
+        {
+          "type": "header",
+          "key": "referer",
+          "value": ".*/(dashboard|prospects|import|import-sheet|paste|paste-audit|signup|forgot)([/?#].*)?$"
+        }
+      ],
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/logo.png"
+    },
+    {
+      "source": "/favicon.png",
+      "has": [
+        {
+          "type": "header",
+          "key": "referer",
+          "value": ".*/maplempss-e81359.*"
+        }
+      ],
+      "destination": "https://email-marketings.vercel.app/favicon.png"
+    },
+    {
+      "source": "/favicon.png",
+      "has": [
+        {
+          "type": "header",
+          "key": "referer",
+          "value": ".*/(dashboard|prospects|import|import-sheet|paste|paste-audit|signup|forgot)([/?#].*)?$"
+        }
+      ],
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/favicon.png"
+    },
+    {
       "source": "/login",
       "has": [
         {

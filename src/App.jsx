@@ -60,12 +60,12 @@ export default function App() {
   const first = String(meta.full_name || meta.name || email.split('@')[0] || 'User').trim().split(/[\s._-]+/)[0] || 'User';
   const shown = { name: first.charAt(0).toUpperCase() + first.slice(1) };
   const custom = settings.custom.filter((c) => c.name && c.url);
-  const allTabs = [...TABS.slice(0, -1), ...custom.map((c, i) => [`custom-${i}`, c.name])];
+  const allTabs = [...TABS, ...custom.map((c, i) => [`custom-${i}`, c.name])];
   return (
     <>
       <header className="nav">
         <div className="nav-in">
-          <a className="brand" href={SITE} target="_blank" rel="noreferrer" title="Open maplempss.com"><img src="/maple-mark.png" alt="" />Maple MPSS Overall Dashboard</a>
+          <a className="brand" href={SITE} target="_blank" rel="noreferrer" title="Open maplempss.com"><img src="/maple-mark.png" alt="" />Maple MPSS</a>
           <nav>
             {allTabs.map(([id, label]) => (
               <button key={id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => pick(id)}>{label}</button>
@@ -73,7 +73,6 @@ export default function App() {
           </nav>
           <div className="filters">
             <div className="me">
-              <button className={'tab' + (tab === 'settings' ? ' on' : '')} onClick={() => pick('settings')}>Settings</button>
               {(demoMode || session?.user) && (
                 <div className="usercard">
                   <span className="av" style={{ background: `hsl(${hue(demoMode ? 'Guest' : shown.name)} 45% 48%)` }}>{(demoMode ? 'G' : shown.name[0]).toUpperCase()}</span>

@@ -251,3 +251,7 @@ nav{justify-content:flex-end}
 .st-navitem small{display:none}
 .st-navitem.on{background:var(--soft);color:var(--orange);font-weight:600;border:0}.st-navitem.on svg{color:var(--orange)}
 @media (max-width:860px){.st-navlabel{display:none}.st-nav{flex-direction:row;padding:6px;overflow-x:auto}.st-navitem.on{border:0}}
+/* Settings: less empty space above */
+.page:has(.st){padding-top:12px;gap:0}
+.st-top h1{margin:0 0 2px;font-size:20px}.st-top p{margin:0 0 12px}
+.st-body{gap:24px}

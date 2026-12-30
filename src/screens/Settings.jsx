@@ -52,6 +52,17 @@ function Status({ s }) {
   return <span className="status"><span className={'dot ' + color} />{text}</span>;
 }
 
+const I = {
+  team: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></>,
+  notifications: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" /></>,
+  appearance: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+  connections: <><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>,
+  calendars: <><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
+  links: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M9 21V9" /></>,
+  sheets: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M3 15h18M9 3v18" /></>,
+  logins: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
+  advanced: <><path d="M12 3v4M12 17v4M3 12h4M17 12h4" /><circle cx="12" cy="12" r="3" /></>,
+};
 const NAV = [
   ['team', 'Team members', 'Who can sign in'],
   ['notifications', 'Notifications', 'Desktop alerts'],
@@ -134,9 +145,11 @@ export default function Settings() {
       <header className="st-top"><h1>Settings</h1><p>Manage your team, alerts, connections and links.</p></header>
       <div className="st-body">
         <nav className="st-nav" aria-label="Settings sections">
+          <div className="st-navlabel">SETTINGS</div>
           {NAV.map(([id, label, hint]) => (
-            <button key={id} className={'st-navitem' + (section === id ? ' on' : '')} onClick={() => go(id)} aria-current={section === id ? 'page' : undefined}>
-              <span>{label}</span><small>{hint}</small>
+            <button key={id} className={'st-navitem' + (section === id ? ' on' : '')} onClick={() => go(id)} aria-current={section === id ? 'page' : undefined} title={hint}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{I[id]}</svg>
+              <span>{label}</span>
             </button>
           ))}
         </nav>

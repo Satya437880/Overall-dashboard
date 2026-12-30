@@ -242,3 +242,12 @@ nav{justify-content:flex-end}
   .st-line{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:no-preference){.btn,.st-navitem{transition:background .15s,border-color .15s}}
+
+/* Settings sidebar in the LinkedIn dashboard style */
+.st-nav{background:var(--panel);border:1px solid var(--border);padding:16px 12px;gap:2px;justify-content:flex-start}
+.st-navlabel{font-size:12px;letter-spacing:.08em;color:var(--muted);padding:0 12px 10px}
+.st-navitem{flex-direction:row;align-items:center;gap:12px;border:0;border-radius:10px;padding:10px 12px;font-weight:400;white-space:nowrap}
+.st-navitem svg{width:19px;height:19px;flex:none;color:var(--muted)}
+.st-navitem small{display:none}
+.st-navitem.on{background:var(--soft);color:var(--orange);font-weight:600;border:0}.st-navitem.on svg{color:var(--orange)}
+@media (max-width:860px){.st-navlabel{display:none}.st-nav{flex-direction:row;padding:6px;overflow-x:auto}.st-navitem.on{border:0}}

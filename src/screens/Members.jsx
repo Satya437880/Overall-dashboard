@@ -102,7 +102,7 @@ export default function Members() {
       <div className="mb-head">
         <div><h2>Workspace members</h2><p>Manage your existing team and change roles/permissions.</p></div>
         <div className="mb-btns">
-        <button className="mb-add alt" onClick={() => setAdding((a) => (a === 'invite' ? false : 'invite'))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg>{adding === 'invite' ? 'Cancel' : 'Add existing users'}</button>
+        <button className="mb-add alt" onClick={() => setAdding((a) => (a === 'invite' ? false : 'invite'))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>{adding === 'invite' ? 'Cancel' : 'Invite by email'}</button>
         <button className="mb-add" onClick={() => setAdding((a) => (a === 'new' ? false : 'new'))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6" /></svg>{adding === 'new' ? 'Cancel' : 'Add new user'}</button>
         </div>
       </div>
@@ -122,7 +122,7 @@ export default function Members() {
           <tbody>
             {active.map((m) => (
               <tr key={m.id}>
-                <td><span className="mb-av"><Person /></span><b>{m.name}</b>{m.you && <span className="mb-you"> (you)</span>}</td>
+                <td><div className="mb-name"><span className="mb-av"><Person /></span><b>{m.name}</b>{m.you && <span className="mb-you">(you)</span>}</div></td>
                 <td><span className="mb-mail">{m.email}</span>{m.lastSignIn && <small title={m.lastSignIn}>Last sign-in {ago(m.lastSignIn)}</small>}</td>
                 <td><RoleSelect m={m} /></td>
                 <td className="mb-act"><button title={m.you ? 'You cannot remove yourself' : 'Remove'} disabled={m.you} onClick={() => remove(m)}><Bin /></button></td>
@@ -137,7 +137,7 @@ export default function Members() {
           <table className="mb-table mb-pend"><tbody>
             {pending.map((m) => (
               <tr key={m.id}>
-                <td><span className="mb-av"><Person /></span><b>{m.name}</b></td>
+                <td><div className="mb-name"><span className="mb-av"><Person /></span><b>{m.name}</b></div></td>
                 <td><span className="mb-mail">{m.email}</span><small>{m.joined ? `Invited ${fmt(m.joined)}, not signed in yet` : 'Invited, not signed in yet'}</small></td>
                 <td><RoleSelect m={m} /></td>
                 <td className="mb-act"><button title="Cancel invitation" onClick={() => remove(m)}><Bin /></button></td>

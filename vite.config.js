@@ -78,10 +78,10 @@ function membersApi() {
     configureServer(server) {
       const env = loadEnv('development', process.cwd(), '');
       for (const k of ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_EMAILS']) if (env[k]) process.env[k] = env[k];
-      server.middlewares.use('/api/members', async (req, res) => {
+      for (const name of ['members', 'email-settings']) server.middlewares.use('/api/' + name, async (req, res) => {
         let raw = '';
         for await (const c of req) raw += c;
-        const { default: handler } = await server.ssrLoadModule('/api/members.js');
+        const { default: handler } = await server.ssrLoadModule(`/api/${name}.js`);
         const out = {
           setHeader: (k, val) => res.setHeader(k, val),
           status(c) { res.statusCode = c; return out; },

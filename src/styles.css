@@ -297,3 +297,34 @@ nav{justify-content:flex-end}
 .mb-btns{display:flex;gap:12px;flex-wrap:wrap}
 .mb-add.alt{background:transparent;color:var(--orange);border:1px solid var(--orange)}.mb-add.alt:hover{background:var(--soft)}
 .mb-hint{flex-basis:100%;margin:0;color:var(--muted);font-size:13px}
+/* Team members: same type scale as the other Settings sections */
+.mb{font-family:inherit;font-size:14px;gap:16px}
+.mb-head h2{font-family:var(--serif);font-weight:450;font-size:20px;margin:0 0 4px;letter-spacing:0}.mb-head p{font-size:14px}
+.mb-add{padding:9px 16px;font-size:14px;border-radius:8px}.mb-add svg{width:18px;height:18px}
+.mb-card{border-radius:12px}
+.mb-table th{font-size:13px;padding:12px 20px}.mb-table td{padding:12px 20px}
+.mb-av{width:34px;height:34px;border-radius:8px}.mb-av svg{width:16px;height:16px}
+.mb-sub{font-size:15px;padding:14px 20px}.mb-empty{font-size:14px;padding:16px 20px}
+.mb-legend{font-size:13px;gap:32px}
+.mb-act svg{width:18px;height:18px}
+.mb-table small{font-size:12px}
+
+.mb-table td:first-child{display:table-cell}
+.mb-name{display:flex;align-items:center;gap:12px}
+.mb-pend{width:100%}
+
+/* Settings → Email (Zoho) */
+.ze-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.ze-title{margin:0 0 4px;font-size:20px}.ze-sub{margin:0;color:var(--muted);max-width:52ch}
+.ze-pill{background:#FBF3E0;color:#8A5A00;border-radius:999px;padding:4px 14px;font-size:13px;font-weight:500;white-space:nowrap}
+.ze-pill.on{background:#E3F1E2;color:#2F6B2C}
+.ze-card{padding:24px;display:flex;flex-direction:column;gap:6px;max-width:560px;border-radius:12px}
+.ze-card h3{margin:0 0 10px;font-size:16px}
+.ze-card input,.ze-card select{width:100%;padding:11px 12px;border-radius:8px}
+.ze-card .st-label{margin:10px 0 2px}
+.ze-pass{position:relative}.ze-pass input{padding-right:44px}
+.ze-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);cursor:pointer;padding:6px;display:grid;place-items:center}
+.ze-help{margin:2px 0 6px;color:var(--muted);font-size:12.5px;line-height:1.45}
+.ze-card .st-actions{margin-top:12px}.ze-go{padding:11px 20px;border-radius:10px;font-weight:600}
+.ze-go:disabled,.ze-card .btn:disabled{opacity:.6;cursor:wait}
+.ze-head{max-width:560px}

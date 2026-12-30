@@ -4,6 +4,7 @@ const base = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const anon = () => process.env.VITE_SUPABASE_ANON_KEY;
 const svc = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ROLES = ['admin', 'member'];
+import { loadMail, sendMail } from './_mail.js';
 
 // Supabase's new secret keys (sb_secret_...) are not JWTs, so they go in apikey only; the older service_role key also goes in Authorization.
 const admin = (path, init = {}) => fetch(`${base()}/auth/v1/admin/${path}`, {
@@ -47,17 +48,29 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const { email, password, name } = body;
       if (body.invite) {
-        // Email invite: Supabase mails a link; the person chooses their own password on arrival.
-        const to = process.env.PUBLIC_SITE_URL || req.headers.origin || '';
-        const r = await fetch(`${base()}/auth/v1/invite${to ? `?redirect_to=${encodeURIComponent(to)}` : ''}`, {
-          method: 'POST', headers: { apikey: svc(), ...(svc().startsWith('sb_') ? {} : { authorization: `Bearer ${svc()}` }), 'content-type': 'application/json' },
-          body: JSON.stringify({ email, data: { full_name: name || '' } }),
-        });
-        const j = await r.json();
-        if (!r.ok) return res.status(400).json({ error: j.msg || j.message || 'Could not send the invite.' });
+        // Email invite: the link is sent from the Zoho mailbox connected in Settings → Email. The person chooses their own password.
+        const mail = await loadMail();
+        if (!mail?.pass) return res.status(400).json({ error: 'Connect your Zoho mail first: Settings → Email.' });
+        if (!email) return res.status(400).json({ error: 'Enter an email.' });
+        const to = mail.siteUrl || req.headers.origin || '';
+        const g = await admin('generate_link', { method: 'POST', body: JSON.stringify({ type: 'invite', email, data: { full_name: name || '' }, ...(to ? { redirect_to: to } : {}) }) });
+        const j = await g.json();
+        if (!g.ok) return res.status(400).json({ error: j.msg || j.message || 'Could not create the invite.' });
+        const id = j.id || j.user?.id;
         const role = ROLES.includes(body.role) ? body.role : 'member';
-        await admin(`users/${j.id}`, { method: 'PUT', body: JSON.stringify({ app_metadata: { role } }) });
-        return res.status(200).json({ member: shape({ ...j, app_metadata: { role } }, caller.id) });
+        await admin(`users/${id}`, { method: 'PUT', body: JSON.stringify({ app_metadata: { role } }) });
+        const who = nameOf(caller);
+        try {
+          await sendMail(mail, {
+            to: email, subject: 'You are invited to the Maple MPSS Overall Dashboard',
+            text: `${who} invited you to the Maple MPSS Overall Dashboard.\n\nOpen this link and choose your password:\n${j.action_link}\n`,
+            html: `<p>${who} invited you to the <b>Maple MPSS Overall Dashboard</b>.</p><p><a href="${j.action_link}">Open the invite and choose your password</a></p><p style="color:#697386;font-size:12px">If the button does not work, paste this link in your browser:<br>${j.action_link}</p>`,
+          });
+        } catch (e) {
+          await admin(`users/${id}`, { method: 'DELETE' });
+          return res.status(502).json({ error: 'The invite email could not be sent from Zoho. Check Settings → Email.', detail: String(e.message || e).slice(0, 160) });
+        }
+        return res.status(200).json({ member: shape({ id, email, user_metadata: { full_name: name || '' }, app_metadata: { role } }, caller.id) });
       }
       const role = ROLES.includes(body.role) ? body.role : 'member';
       if (!email || !password || String(password).length < 8) return res.status(400).json({ error: 'Enter an email and a password of at least 8 characters.' });

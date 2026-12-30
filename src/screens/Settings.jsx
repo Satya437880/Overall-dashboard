@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { EMAIL_ORIGINAL_URL, LINKEDIN_URL } from '../lib/site.js';
 import Members from './Members.jsx';
+import EmailSettings from './EmailSettings.jsx';
 import { LEAD_TIMES, NOTIFY_TYPES, readNotify, writeNotify, allowNotifications, canNotify } from '../lib/notify.js';
 import { useSettings, writeSettings, resetSettings, defaultSettings, getIcsUrl, setIcsUrl, getGoogleIcsUrl, setGoogleIcsUrl, calendarHeaders } from '../lib/settings.js';
 
@@ -54,6 +55,7 @@ function Status({ s }) {
 
 const I = {
   team: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></>,
+  email: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
   notifications: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" /></>,
   appearance: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
   connections: <><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>,
@@ -65,6 +67,7 @@ const I = {
 };
 const NAV = [
   ['team', 'Team members', 'Who can sign in'],
+  ['email', 'Email', 'Invite sender (Zoho)'],
   ['notifications', 'Notifications', 'Desktop alerts'],
   ['appearance', 'Appearance', 'Light or dark'],
   ['connections', 'Connections', 'Status of each tool'],
@@ -156,6 +159,8 @@ export default function Settings() {
 
         <div className="st-main">
           {section === 'team' && <Members />}
+
+          {section === 'email' && <EmailSettings />}
 
           {section === 'notifications' && (
             <Section title="Notifications" desc="Get alerted when things need your attention. Alerts arrive while the dashboard is open in a browser tab.">

@@ -97,7 +97,7 @@ export default function App() {
       </header>
       <main className="page">
         {tab === 'overview' && <Overview />}
-        {keep('email', <Embed title="Email sequences" url={EMAIL_URL} creds="email" />)}
+        {keep('email', <Embed title="Email sequences" url={EMAIL_URL} creds="email" minWidth={1360} />)}
         {keep('linkedin', <Embed title="LinkedIn dashboard" url={LINKEDIN_FRAME_URL} creds="linkedin" />)}
         {keep('people', <Embed title="CRM" url={settings.links.crm} />)}
         <Suspense fallback={null}>

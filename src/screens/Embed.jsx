@@ -25,7 +25,34 @@ export const loginsOff = () => localStorage.getItem('cc.logins.off') === '1';
 
 const LOGIN_PAGES = /^\/(login|signup|forgot)(\/|$)/;
 
-export default function Embed({ title, url, creds }) {
+// The Email tool hides panels and buttons below certain window widths (1024 and 1280 px). Inside the dashboard the frame is
+// a little narrower than the window, so it is drawn at a minimum width and scaled down to fit: every option stays visible.
+// The Email tool shrinks its page to 80% and, to fill the window again, makes the page 125% wide, but only when its start-up
+// check says the browser needs it. The tool is opened in the background while its frame is hidden (width 0), so that check
+// can read the wrong answer and the page ends up 25% wider than the window, hiding the right-hand part. Once the frame is
+// visible the check is repeated here and the width corrected.
+function fixZoom(w) {
+  const d = w.document, b = d.body, z = parseFloat(b?.style.zoom);
+  if (!z || z >= 1 || !d.documentElement.clientWidth) return;
+  const e = d.createElement('div');
+  e.style.cssText = `zoom:${z};position:absolute;left:0;top:0;width:100%;height:100%;visibility:hidden;pointer-events:none`;
+  b.appendChild(e);
+  const t = e.getBoundingClientRect().width / d.documentElement.clientWidth;
+  e.remove();
+  const n = t > 0.9 ? '100%' : `${100 / z}%`;
+  if (b.style.width !== n) { b.style.width = n; b.style.height = n; }
+}
+
+export default function Embed({ title, url, creds, minWidth }) {
+  const box = useRef(null);
+  const [boxW, setBoxW] = useState(0);
+  useEffect(() => {
+    if (!minWidth || !box.current) return;
+    const ro = new ResizeObserver(([e]) => setBoxW(e.contentRect.width));
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [minWidth]);
+  const scale = minWidth && boxW ? Math.min(1, boxW / minWidth) : 1;
   const [du, dp] = loginsOff() ? [] : DEFAULTS[creds] || [];
   const [user, setUser] = useSaved(`cc.${creds}.user`, du);
   const [pass, setPass] = useSaved(`cc.${creds}.pass`, dp);
@@ -96,6 +123,7 @@ export default function Embed({ title, url, creds }) {
       try {
         const path = frame.current?.contentWindow?.location.pathname;
         if (path) { setOnLogin(LOGIN_PAGES.test(path)); seenPath(path); }
+        if (path && frame.current.contentWindow.innerWidth) fixZoom(frame.current.contentWindow);
         if (path === '/login' && frame.current.contentDocument?.querySelector('input[type=password]')) autoLogin(frame.current.contentWindow, false);
       } catch {
         // cross-origin: the page reports its path by message (or the details simply stay available)
@@ -115,7 +143,9 @@ export default function Embed({ title, url, creds }) {
 
   return (
     <section className="panel embed">
-      <iframe ref={frame} title={title} src={url} className="frame" />
+      <div ref={box} className="frame-box">
+        <iframe ref={frame} title={title} src={url} className="frame" style={scale < 1 ? { width: `${minWidth}px`, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: '0 0' } : undefined} />
+      </div>
     </section>
   );
 }

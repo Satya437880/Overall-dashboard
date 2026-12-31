@@ -49,6 +49,14 @@ export const setIcsUrl = (u) => (u ? localStorage.setItem(ICS, u.trim()) : local
 const GICS = 'cc.google.ics';
 export const getGoogleIcsUrl = () => localStorage.getItem(GICS) || '';
 export const setGoogleIcsUrl = (u) => (u ? localStorage.setItem(GICS, u.trim()) : localStorage.removeItem(GICS));
+// Proves who is asking, so the server can use the calendar links the admin shared with the team.
+export async function calendarAuth() {
+  try {
+    const { supabase } = await import('./supabase.js');
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token ? { authorization: `Bearer ${data.session.access_token}` } : {};
+  } catch { return {}; }
+}
 export const calendarHeaders = () => ({
   ...(getIcsUrl() ? { 'x-ics-url': getIcsUrl() } : {}),
   ...(getGoogleIcsUrl() ? { 'x-google-ics-url': getGoogleIcsUrl() } : {}),

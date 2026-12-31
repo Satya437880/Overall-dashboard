@@ -63,3 +63,22 @@ export async function findHost(email, pass, region) {
 export async function sendMail(cfg, { to, subject, text, html }) {
   await transport(cfg.host, cfg.email, cfg.pass).sendMail({ from: `"Maple MPSS" <${cfg.email}>`, to, subject, text, html });
 }
+
+// Small shared settings kept in the same private bucket, every value encrypted (used for the team calendar links).
+export async function loadShared(file) {
+  const r = await fetch(`${base()}/storage/v1/object/${BUCKET}/${file}`, { headers: hdr() });
+  if (!r.ok) return {};
+  const j = await r.json().catch(() => ({}));
+  const out = {};
+  for (const [k, v] of Object.entries(j || {})) { try { out[k] = unseal(v); } catch { /* unreadable: skipped */ } }
+  return out;
+}
+export async function saveShared(file, obj) {
+  await fetch(`${base()}/storage/v1/bucket`, { method: 'POST', headers: hdr({ 'content-type': 'application/json' }), body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }) }).catch(() => {});
+  const sealed = {};
+  for (const [k, v] of Object.entries(obj)) if (v) sealed[k] = seal(v);
+  const r = await fetch(`${base()}/storage/v1/object/${BUCKET}/${file}`, {
+    method: 'POST', headers: hdr({ 'content-type': 'application/json', 'x-upsert': 'true' }), body: JSON.stringify(sealed),
+  });
+  if (!r.ok) throw new Error(`Could not save (${r.status}).`);
+}

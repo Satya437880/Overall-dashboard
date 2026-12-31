@@ -78,7 +78,7 @@ function membersApi() {
     configureServer(server) {
       const env = loadEnv('development', process.cwd(), '');
       for (const k of ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_EMAILS']) if (env[k]) process.env[k] = env[k];
-      for (const name of ['members', 'email-settings']) server.middlewares.use('/api/' + name, async (req, res) => {
+      for (const name of ['members', 'email-settings', 'calendar-settings']) server.middlewares.use('/api/' + name, async (req, res) => {
         let raw = '';
         for await (const c of req) raw += c;
         const { default: handler } = await server.ssrLoadModule(`/api/${name}.js`);
@@ -114,9 +114,11 @@ function outlookApi() {
       const env = loadEnv('development', process.cwd(), '');
       server.middlewares.use('/api/outlook', async (req, res) => {
         res.setHeader('Content-Type', 'application/json');
+        const { whoIsAsking, teamCalendars } = await server.ssrLoadModule('/api/_team.js');
+        const shared = req.headers.authorization && (await whoIsAsking(req)) ? await teamCalendars() : {};
         const feeds = [
-          ['Outlook', req.headers['x-ics-url'] || env.OUTLOOK_ICS_URL],
-          ['Google', req.headers['x-google-ics-url'] || env.GOOGLE_ICS_URL],
+          ['Outlook', req.headers['x-ics-url'] || env.OUTLOOK_ICS_URL || shared.outlook],
+          ['Google', req.headers['x-google-ics-url'] || env.GOOGLE_ICS_URL || shared.google],
         ].filter(([, u]) => u);
         if (!feeds.length) { return res.end('{"meetings":[],"notConfigured":true}'); }
         const when = new URL(req.url, 'http://x').searchParams.get('when') === 'past' ? 'past' : 'upcoming';

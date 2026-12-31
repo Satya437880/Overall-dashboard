@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { EMAIL_ORIGINAL_URL, LINKEDIN_URL } from '../lib/site.js';
 import Members from './Members.jsx';
+import TeamCalendars from './TeamCalendars.jsx';
 import EmailSettings from './EmailSettings.jsx';
 import { LEAD_TIMES, NOTIFY_TYPES, readNotify, writeNotify, allowNotifications, canNotify } from '../lib/notify.js';
-import { useSettings, writeSettings, resetSettings, defaultSettings, getIcsUrl, setIcsUrl, getGoogleIcsUrl, setGoogleIcsUrl, calendarHeaders } from '../lib/settings.js';
+import { useSettings, writeSettings, resetSettings, defaultSettings, getIcsUrl, setIcsUrl, getGoogleIcsUrl, setGoogleIcsUrl, calendarAuth } from '../lib/settings.js';
 
 const LINKS = [
   ['website', 'Website tab'],
@@ -24,7 +25,7 @@ async function reach(url) {
 
 async function calendarStatus(headers) {
   try {
-    const r = await fetch('/api/outlook?when=upcoming', { headers });
+    const r = await fetch('/api/outlook?when=upcoming', { headers: { ...headers, ...(await calendarAuth()) } });
     if (r.ok) return (await r.json()).notConfigured ? ['off', 'Not connected'] : ['ok', 'Connected'];
     return ['bad', 'Link not working'];
   } catch { return ['bad', 'Unreachable']; }
@@ -37,8 +38,14 @@ function useStatus(links, sheets, tick) {
     fetch('/api/calendly?when=types').then((r) => set('calendly', r.ok ? ['ok', 'Connected'] : r.status === 503 ? ['off', 'Token not set'] : ['bad', 'Token rejected'])).catch(() => set('calendly', ['bad', 'Unreachable']));
     fetch('/api/linkedin-leads').then((r) => r.json()).then((d) => set('linkedin', d.loggedIn ? ['ok', 'Logged in'] : ['off', 'Not logged in'])).catch(() => set('linkedin', ['bad', 'Unreachable']));
     fetch('/v1/me').then((r) => set('email', r.ok ? ['ok', 'Logged in'] : ['off', 'Not logged in'])).catch(() => set('email', ['bad', 'Unreachable']));
-    calendarStatus(getIcsUrl() ? { 'x-ics-url': getIcsUrl() } : {}).then((v) => set('outlook', getIcsUrl() ? v : ['off', 'Not connected']));
-    calendarStatus(getGoogleIcsUrl() ? { 'x-google-ics-url': getGoogleIcsUrl() } : {}).then((v) => set('google', getGoogleIcsUrl() ? v : ['off', 'Not connected']));
+    // A link of your own is checked directly; otherwise the link the admin shared with the team is reported.
+    (async () => {
+      let team = {};
+      try { const { supabase } = await import('../lib/supabase.js'); const { data } = await supabase.auth.getSession(); const r = await fetch('/api/calendar-settings', { headers: { authorization: `Bearer ${data?.session?.access_token || ''}` } }); if (r.ok) team = await r.json(); } catch { /* none */ }
+      const shared = ['ok', 'Shared by your admin'];
+      calendarStatus(getIcsUrl() ? { 'x-ics-url': getIcsUrl() } : {}).then((v) => set('outlook', getIcsUrl() ? v : team.outlook ? shared : ['off', 'Not connected']));
+      calendarStatus(getGoogleIcsUrl() ? { 'x-google-ics-url': getGoogleIcsUrl() } : {}).then((v) => set('google', getGoogleIcsUrl() ? v : team.google ? shared : ['off', 'Not connected']));
+    })();
     reach(links.crm).then((v) => set('crm', v));
     reach(links.website).then((v) => set('website', v));
     const filled = sheets.filter((x) => x.url).length;
@@ -214,6 +221,7 @@ export default function Settings() {
 
           {section === 'calendars' && (
             <Section title="Calendars" desc="Connect a calendar so meetings blocked in Teams, Outlook, Google Calendar or Zoom appear next to your Calendly meetings.">
+              <TeamCalendars onChange={() => setTick((n) => n + 1)} />
               <Card className="st-pad">
                 <div className="st-cal">
                   <div className="st-calhead"><h3>Outlook / Teams</h3><Status s={status.outlook} /></div>

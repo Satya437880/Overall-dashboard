@@ -1,10 +1,11 @@
-import { calendarHeaders } from './settings.js';
+import { calendarHeaders, calendarAuth } from './settings.js';
 
 // Calendly meetings plus the meetings blocked in Teams / Outlook (when the calendar link is set), newest or soonest first.
 export async function fetchMeetings(when) {
+  const auth = await calendarAuth();
   const [cal, out] = await Promise.all([
     fetch(`/api/calendly?when=${when}`),
-    fetch(`/api/outlook?when=${when}`, { headers: calendarHeaders() }).catch(() => null),
+    fetch(`/api/outlook?when=${when}`, { headers: { ...calendarHeaders(), ...auth } }).catch(() => null),
   ]);
   const od = out && out.ok ? await out.json() : null;
   if (cal.status === 503 && (!od || od.notConfigured)) return { off: true };

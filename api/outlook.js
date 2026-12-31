@@ -1,10 +1,13 @@
 import { getOutlookEvents } from './_outlook.js';
+import { whoIsAsking, teamCalendars } from './_team.js';
 
 // GET /api/outlook?when=upcoming|past
 export default async function handler(req, res) {
+  // The links the admin shared with the team are used for anyone signed in who has no link of their own.
+  const shared = req.headers.authorization && (await whoIsAsking(req)) ? await teamCalendars() : {};
   const feeds = [
-    ['Outlook', req.headers['x-ics-url'] || process.env.OUTLOOK_ICS_URL],
-    ['Google', req.headers['x-google-ics-url'] || process.env.GOOGLE_ICS_URL],
+    ['Outlook', req.headers['x-ics-url'] || process.env.OUTLOOK_ICS_URL || shared.outlook],
+    ['Google', req.headers['x-google-ics-url'] || process.env.GOOGLE_ICS_URL || shared.google],
   ].filter(([, u]) => u);
   if (!feeds.length) return res.status(200).json({ meetings: [], notConfigured: true });
   const when = req.query?.when === 'past' ? 'past' : 'upcoming';

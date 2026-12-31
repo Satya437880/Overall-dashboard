@@ -1,12 +1,13 @@
 // GET/POST/DELETE /api/calendar-settings: calendar links the admin shares with everyone who signs in.
 // Anyone signed in can see whether a link is shared (never the link itself); only an admin can change it.
 import { saveShared } from './_mail.js';
-import { whoIsAsking, isAdmin, teamCalendars, forgetTeamCalendars } from './_team.js';
+import { whoIsAsking, isAdmin } from './_auth.js';
+import { teamCalendars, forgetTeamCalendars } from './_team.js';
 import { isCalendarLink } from './_outlook.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return res.status(503).json({ error: 'not_configured' });
+  if (!process.env.DATABASE_URL || !process.env.SESSION_SECRET) return res.status(503).json({ error: 'not_configured' });
   try {
     const caller = await whoIsAsking(req);
     if (!caller) return res.status(401).json({ error: 'sign in required' });

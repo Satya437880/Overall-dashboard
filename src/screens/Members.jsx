@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 
-// Dashboard members: shown to admins only (the server decides). Accounts are Supabase users.
+// Dashboard members: shown to admins only (the server decides). Accounts are stored in the Neon database.
 async function call(method, body) {
   const { data } = await supabase.auth.getSession();
   const r = await fetch('/api/members', {
@@ -19,7 +19,7 @@ const Bin = () => <svg viewBox="0 0 24 24" width="17" height="17" fill="none" st
 const WHY = {
   401: 'Your sign-in has expired. Sign out and sign in again, then open this page.',
   403: 'This account is not an admin. Another account was made admin first. Ask that person to make you an admin, or add your email to ADMIN_EMAILS in Vercel and redeploy.',
-  500: 'The server could not reach Supabase to list the team. Check that SUPABASE_SERVICE_ROLE_KEY in Vercel is the real service_role key, then redeploy.',
+  500: 'The server could not reach the database to list the team. Check DATABASE_URL and SESSION_SECRET in Vercel, then redeploy.',
 };
 
 const ago = (iso) => {
@@ -79,7 +79,7 @@ export default function Members() {
     return (
       <section className="panel">
         <h2>Workspace members</h2>
-        <p className="muted small">Sign-in is off on this computer, so there are no members to show. Add VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY to <b>.env.local</b> and restart the server to manage members here. On the live site this section appears for admins.</p>
+        <p className="muted small">Sign-in is off on this computer, so there are no members to show. Add DATABASE_URL and SESSION_SECRET to <b>.env.local</b> and restart the server to manage members here. On the live site this section appears for admins.</p>
       </section>
     );
   }
@@ -87,7 +87,7 @@ export default function Members() {
     return (
       <section className="panel">
         <h2>Workspace members</h2>
-        <p className="muted small">To manage members here, add <b>SUPABASE_SERVICE_ROLE_KEY</b> (Supabase → Project Settings → API → service_role) as an environment variable in Vercel, without a VITE_ prefix, then redeploy.</p>
+        <p className="muted small">To manage members here, add <b>DATABASE_URL</b> (the Neon connection string) and <b>SESSION_SECRET</b> as environment variables in Vercel, then redeploy.</p>
       </section>
     );
   }

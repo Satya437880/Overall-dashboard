@@ -55,7 +55,7 @@ export default function EmailSettings() {
   };
 
   if (state === 'loading') return <p className="muted">Loading…</p>;
-  if (state === 'off') return <section className="st-section"><header className="st-head"><h2>Zoho mail</h2><p>Sign-in must be on, with SUPABASE_SERVICE_ROLE_KEY set, to connect a mailbox.</p></header></section>;
+  if (state === 'off') return <section className="st-section"><header className="st-head"><h2>Zoho mail</h2><p>Sign-in must be on, with DATABASE_URL and SESSION_SECRET set, to connect a mailbox.</p></header></section>;
   if (state === 'hidden') return <section className="st-section"><header className="st-head"><h2>Zoho mail</h2><p>Only an admin can connect the mailbox that sends invites.</p></header></section>;
 
   const connected = cfg.connected;
@@ -73,7 +73,7 @@ export default function EmailSettings() {
             <div><dt>Sends from</dt><dd className="mono">{cfg.email}</dd></div>
             <div><dt>Zoho server</dt><dd>{cfg.host}{regionName ? ` (${regionName})` : ''}</dd></div>
             <div><dt>Invite link</dt><dd className={cfg.siteUrl ? 'mono' : 'mono'}>{cfg.siteUrl || 'the address you open this page from'}</dd></div>
-            <div><dt>Saved in</dt><dd>Supabase storage (password stored encrypted)</dd></div>
+            <div><dt>Saved in</dt><dd>Neon database (password stored encrypted)</dd></div>
           </dl>
           {msg.text && <p className={'st-note' + (msg.bad ? ' warn' : '')} role="status">{msg.text}</p>}
           <div className="st-actions">

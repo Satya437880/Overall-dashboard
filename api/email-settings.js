@@ -1,23 +1,11 @@
 // GET/POST/DELETE /api/email-settings: the Zoho mailbox that sends invites. Admins only.
 import { loadMail, saveMail, clearMail, findHost, sendMail } from './_mail.js';
 
-const base = () => process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-const anon = () => process.env.VITE_SUPABASE_ANON_KEY;
-
-async function whoIsAsking(req) {
-  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!token) return null;
-  const r = await fetch(`${base()}/auth/v1/user`, { headers: { apikey: anon(), authorization: `Bearer ${token}` } });
-  return r.ok ? r.json() : null;
-}
-const isAdmin = (u) => {
-  const named = (process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
-  return u.app_metadata?.role === 'admin' || named.includes((u.email || '').toLowerCase());
-};
+import { whoIsAsking, isAdmin } from './_auth.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!base() || !anon() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return res.status(503).json({ error: 'not_configured' });
+  if (!process.env.DATABASE_URL || !process.env.SESSION_SECRET) return res.status(503).json({ error: 'not_configured' });
   try {
     const caller = await whoIsAsking(req);
     if (!caller) return res.status(401).json({ error: 'sign in required' });

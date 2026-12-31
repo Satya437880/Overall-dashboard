@@ -1,5 +1,6 @@
 import { getOutlookEvents } from './_outlook.js';
-import { whoIsAsking, teamCalendars } from './_team.js';
+import { whoIsAsking } from './_auth.js';
+import { teamCalendars } from './_team.js';
 
 // GET /api/outlook?when=upcoming|past
 export default async function handler(req, res) {

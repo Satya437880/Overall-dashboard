@@ -62,9 +62,9 @@ export default async function handler(req, res) {
         const who = nameOf(caller);
         try {
           await sendMail(mail, {
-            to: email, subject: 'You are invited to the Maple MPSS Overall Dashboard',
-            text: `${who} invited you to the Maple MPSS Overall Dashboard.\n\nOpen this link and choose your password:\n${j.action_link}\n`,
-            html: `<p>${who} invited you to the <b>Maple MPSS Overall Dashboard</b>.</p><p><a href="${j.action_link}">Open the invite and choose your password</a></p><p style="color:#697386;font-size:12px">If the button does not work, paste this link in your browser:<br>${j.action_link}</p>`,
+            to: email, subject: 'You are invited to the Overall Dashboard',
+            text: `${who} invited you to the Overall Dashboard.\n\nOpen this link and choose your password:\n${j.action_link}\n`,
+            html: `<p>${who} invited you to the <b>Overall Dashboard</b>.</p><p><a href="${j.action_link}">Open the invite and choose your password</a></p><p style="color:#697386;font-size:12px">If the button does not work, paste this link in your browser:<br>${j.action_link}</p>`,
           });
         } catch (e) {
           await admin(`users/${id}`, { method: 'DELETE' });

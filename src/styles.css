@@ -337,3 +337,31 @@ nav{justify-content:flex-end}
 .ze-outline{border-color:var(--orange);color:var(--orange);border-radius:10px;font-weight:600}
 .ze-disc{border:0;background:none;color:var(--red);font-weight:600}.ze-disc:hover{background:none;text-decoration:underline}
 :root[data-theme=dark] .ze-ok{background:#1E3A2A;color:#9BE0B4}
+/* The logo file has a white background: let the page colour show through. */
+.brand img,.lg-brand img{mix-blend-mode:multiply}
+/* Smaller sign-in button */
+.lg-btn{height:34px;padding:0 28px;align-self:flex-start;font-size:12.5px;border-radius:8px}
+
+/* Professional sign-in: brand panel on the left, form on the right */
+.lg{padding:0;display:grid;grid-template-columns:minmax(360px,5fr) 6fr;align-items:stretch;background:#fff}
+.lg-side{background:linear-gradient(160deg,#7A2638 0%,#541D2C 60%,#3F1520 100%);color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.lg-side::after{content:"";position:absolute;right:-120px;bottom:-120px;width:380px;height:380px;border-radius:50%;border:60px solid rgba(255,255,255,.05)}
+.lg-side-top{display:flex;align-items:center;gap:12px}
+.lg-logo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center}.lg-logo img{height:30px;width:auto}
+.lg-side-name{font-size:15px;font-weight:600;letter-spacing:.01em}
+.lg-side h2{font-family:inherit;font-size:30px;font-weight:600;letter-spacing:-.02em;margin:0 0 12px;color:#fff}
+.lg-lead{font-size:14px;line-height:1.6;color:rgba(255,255,255,.78);margin:0 0 28px;max-width:360px}
+.lg-feats{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.lg-feats li{display:grid;gap:2px;padding-left:16px;border-left:2px solid rgba(255,255,255,.28)}
+.lg-feats b{font-size:13px;font-weight:600}.lg-feats span{font-size:12.5px;color:rgba(255,255,255,.7)}
+.lg-side small{color:rgba(255,255,255,.55);font-size:11.5px}
+.lg-main{display:flex;align-items:center;justify-content:center;padding:48px 24px;background:#fff}
+.lg-main .lg-card{max-width:380px}
+.lg-brand{display:none}
+.lg h1{font-size:24px;margin:0 0 6px}
+.lg-sub{margin:0 0 28px;font-size:13px;color:#6B7280}
+.lg label{font-size:12px}
+.lg input{height:42px;font-size:13.5px;border-color:#CBD2D9;border-radius:8px}
+.lg-btn{align-self:stretch;width:100%;height:42px;padding:0;font-size:13.5px;border-radius:8px}
+.lg-foot{margin-top:22px}
+@media (max-width:860px){.lg{grid-template-columns:1fr}.lg-side{display:none}.lg-brand{display:flex}.lg-main{min-height:100vh;background:var(--bg)}}

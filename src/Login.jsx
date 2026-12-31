@@ -9,14 +9,37 @@ const Eye = ({ off }) => (
   </svg>
 );
 
-function Shell({ title, children }) {
+const FEATURES = [
+  ['Email sequences', 'Campaigns, replies and inbox in one place'],
+  ['LinkedIn pipeline', 'Prospects, replies and follow-ups at a glance'],
+  ['Meetings and calendars', 'Calendly, Outlook and Google together'],
+];
+
+function Shell({ title, sub, children }) {
   return (
     <main className="lg">
-      <div className="lg-card">
-        <div className="lg-brand"><img src="/maple-mark.png" alt="" /><span>Maple MPSS</span></div>
-        <h1>{title}</h1>
-        {children}
-      </div>
+      <aside className="lg-side" aria-hidden="true">
+        <div className="lg-side-top">
+          <span className="lg-logo"><img src="/maple-mark.png" alt="" /></span>
+          <span className="lg-side-name">Maple MPSS</span>
+        </div>
+        <div>
+          <h2>Overall Dashboard</h2>
+          <p className="lg-lead">Everything your team runs every day, together on one screen.</p>
+          <ul className="lg-feats">
+            {FEATURES.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}
+          </ul>
+        </div>
+        <small>© Maple MPSS</small>
+      </aside>
+      <section className="lg-main">
+        <div className="lg-card">
+          <div className="lg-brand"><img src="/maple-mark.png" alt="" /><span>Maple MPSS</span></div>
+          <h1>{title}</h1>
+          {sub && <p className="lg-sub">{sub}</p>}
+          {children}
+        </div>
+      </section>
     </main>
   );
 }
@@ -118,7 +141,7 @@ export default function Login() {
   }
 
   return (
-    <Shell title="Maple MPSS Overall Dashboard">
+    <Shell title="Welcome back" sub="Sign in to the Overall Dashboard to continue.">
       <form className="lg-form" onSubmit={submit}>
         <label htmlFor="lg-email">Email</label>
         <input id="lg-email" ref={first} type="email" autoComplete="username" inputMode="email" aria-invalid={!!err} value={email} onChange={(e) => { setEmail(e.target.value); setErr(''); }} required />

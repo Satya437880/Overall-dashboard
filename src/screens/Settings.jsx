@@ -25,8 +25,8 @@ async function reach(url) {
 async function calendarStatus(headers) {
   try {
     const r = await fetch('/api/outlook?when=upcoming', { headers });
-    if (r.ok) return ['ok', 'Connected'];
-    return r.status === 503 ? ['off', 'Not connected'] : ['bad', 'Link not working'];
+    if (r.ok) return (await r.json()).notConfigured ? ['off', 'Not connected'] : ['ok', 'Connected'];
+    return ['bad', 'Link not working'];
   } catch { return ['bad', 'Unreachable']; }
 }
 

@@ -80,7 +80,7 @@ export default function Embed({ title, url, creds }) {
   };
   const autoLogin = (win, viaMessage) => {
     const list = candidates();
-    if (attempt.current >= list.length || Date.now() - lastAt.current < 7000) return;
+    if (attempt.current >= list.length || Date.now() - lastAt.current < 4000) return;
     const [u, p] = list[attempt.current++];
     lastAt.current = Date.now();
     if (viaMessage) win.postMessage({ ccLogin: { user: u, pass: p } }, '*');

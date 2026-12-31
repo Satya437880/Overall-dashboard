@@ -6,9 +6,10 @@ export async function fetchMeetings(when) {
     fetch(`/api/calendly?when=${when}`),
     fetch(`/api/outlook?when=${when}`, { headers: calendarHeaders() }).catch(() => null),
   ]);
-  if (cal.status === 503 && (!out || out.status === 503)) return { off: true };
+  const od = out && out.ok ? await out.json() : null;
+  if (cal.status === 503 && (!od || od.notConfigured)) return { off: true };
   const a = cal.ok ? ((await cal.json()).meetings || []).map((x) => ({ ...x, via: 'Calendly' })) : [];
-  const b = out && out.ok ? (await out.json()).meetings || [] : [];
+  const b = od?.meetings || [];
   // Calendar events that are really Calendly bookings (same start time) are shown once.
   const starts = new Set(a.map((m) => +new Date(m.start)));
   const extra = b.filter((m) => !starts.has(+new Date(m.start)));

@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { supabase, demoMode } from './lib/supabase.js';
 import Login, { SetPassword } from './Login.jsx';
 import Overview from './screens/Overview.jsx';
 import Embed from './screens/Embed.jsx';
 import { useNotifications } from './lib/notify.js';
 import { clearSso } from './lib/sso.js';
-import Sheets from './screens/Sheets.jsx';
-import Meetings from './screens/Meetings.jsx';
-import Settings from './screens/Settings.jsx';
+const Sheets = lazy(() => import('./screens/Sheets.jsx'));
+const Meetings = lazy(() => import('./screens/Meetings.jsx'));
+const Settings = lazy(() => import('./screens/Settings.jsx'));
 import { useSettings } from './lib/settings.js';
 import { SITE, LINKEDIN_FRAME_URL, EMAIL_URL, CRM_URL } from './lib/site.js';
 import Placeholder from './screens/Placeholder.jsx';
@@ -43,8 +43,8 @@ export default function App() {
   // both have a /login page) so they sign in by themselves and the Overview numbers appear without visiting those tabs.
   useEffect(() => {
     if (!ready || !session || recovering) return;
-    const t1 = setTimeout(() => { document.cookie = 'ctx=email; path=/; SameSite=Lax'; setOpened((o) => ({ ...o, email: true })); }, 800);
-    const t2 = setTimeout(() => { document.cookie = 'ctx=linkedin; path=/; SameSite=Lax'; setOpened((o) => ({ ...o, linkedin: true })); }, 7000);
+    const t1 = setTimeout(() => { document.cookie = 'ctx=email; path=/; SameSite=Lax'; setOpened((o) => ({ ...o, email: true })); }, 300);
+    const t2 = setTimeout(() => { document.cookie = 'ctx=linkedin; path=/; SameSite=Lax'; setOpened((o) => ({ ...o, linkedin: true })); }, 4500);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [ready, session, recovering]);
   useEffect(() => { setOpened((o) => (o[tab] ? o : { ...o, [tab]: true })); }, [tab]);
@@ -100,9 +100,11 @@ export default function App() {
         {keep('email', <Embed title="Email sequences" url={EMAIL_URL} creds="email" />)}
         {keep('linkedin', <Embed title="LinkedIn dashboard" url={LINKEDIN_FRAME_URL} creds="linkedin" />)}
         {keep('people', <Embed title="CRM" url={settings.links.crm} />)}
-        {tab === 'sheets' && <Sheets />}
-        {tab === 'settings' && <Settings />}
-        {tab === 'pipeline' && <Meetings />}
+        <Suspense fallback={null}>
+          {tab === 'sheets' && <Sheets />}
+          {tab === 'settings' && <Settings />}
+          {tab === 'pipeline' && <Meetings />}
+        </Suspense>
         {keep('website', <Embed title="Maple MPSS website" url={settings.links.website} />)}
         {custom.map((c, i) => keep(`custom-${i}`, <Embed title={c.name} url={c.url} />))}
         {!['overview', 'email', 'linkedin', 'website', 'people', 'sheets', 'pipeline', 'settings'].includes(tab) && !tab.startsWith('custom-') && (

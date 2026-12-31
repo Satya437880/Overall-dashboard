@@ -118,7 +118,7 @@ function outlookApi() {
           ['Outlook', req.headers['x-ics-url'] || env.OUTLOOK_ICS_URL],
           ['Google', req.headers['x-google-ics-url'] || env.GOOGLE_ICS_URL],
         ].filter(([, u]) => u);
-        if (!feeds.length) { res.statusCode = 503; return res.end('{"error":"not_configured"}'); }
+        if (!feeds.length) { return res.end('{"meetings":[],"notConfigured":true}'); }
         const when = new URL(req.url, 'http://x').searchParams.get('when') === 'past' ? 'past' : 'upcoming';
         try {
           const lists = await Promise.all(feeds.map(([label, u]) => getOutlookEvents(u, when, label)));
@@ -138,7 +138,7 @@ function calendlyApi() {
         const w = new URL(req.url, 'http://x').searchParams.get('when');
         const when = w === 'past' ? 'past' : 'upcoming';
         res.setHeader('Content-Type', 'application/json');
-        if (!token) { res.statusCode = 503; return res.end('{"error":"not_configured"}'); }
+        if (!token) { return res.end('{"meetings":[],"notConfigured":true}'); }
         try {
           if (w === 'types') return res.end(JSON.stringify({ types: await getEventTypes(token) }));
           res.end(JSON.stringify({ meetings: await getMeetings(token, when) }));

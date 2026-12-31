@@ -129,6 +129,34 @@
       "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/paste-audit"
     },
     {
+      "source": "/reminders",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/reminders"
+    },
+    {
+      "source": "/sync",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/sync"
+    },
+    {
+      "source": "/insights",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/insights"
+    },
+    {
+      "source": "/profile",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/profile"
+    },
+    {
+      "source": "/csv-import",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/csv-import"
+    },
+    {
+      "source": "/prospects/:path*",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/prospects/:path*"
+    },
+    {
+      "source": "/invite/:path*",
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/invite/:path*"
+    },
+    {
       "source": "/logo-full.png",
       "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/logo-full.png"
     },

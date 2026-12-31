@@ -1,6 +1,17 @@
 {
   "rewrites": [
     {
+      "source": "/login",
+      "has": [
+        {
+          "type": "query",
+          "key": "tool",
+          "value": "linkedin"
+        }
+      ],
+      "destination": "https://linkedin-dashboard-git-supabase-vercel-emilyjohson502-7467.vercel.app/login"
+    },
+    {
       "source": "/logo.png",
       "has": [
         {
